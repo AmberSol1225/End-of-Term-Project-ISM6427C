@@ -82,12 +82,42 @@ export function addDays(date: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Candidates for a date in preference order: yesterday's first choice is moved out of first place. */
+// The no-repeat rule must compare against the dish that was ACTUALLY chosen yesterday, and yesterday's
+// choice itself depends on the day before. So the chain starts at a fixed epoch (the first day's choice is
+// its raw first draw) and walks forward. Pure and deterministic; memoised per candidate list.
+export const PICK_EPOCH = "2026-01-01";
+const chosenMemo = new WeakMap<Candidate[], Map<string, string>>();
+
+function chosenKey(candidates: Candidate[], date: string): string | null {
+  if (candidates.length === 0) return null;
+  let memo = chosenMemo.get(candidates);
+  if (!memo) chosenMemo.set(candidates, (memo = new Map()));
+  const start = date < PICK_EPOCH ? date : PICK_EPOCH;
+  let prev: string | null = null;
+  for (let d = start; d <= date; d = addDays(d, 1)) {
+    const hit = memo.get(d);
+    if (hit !== undefined) {
+      prev = hit;
+      continue;
+    }
+    const order = orderForDate(candidates, d);
+    const first = order.length > 1 && key(order[0]) === prev ? order[1] : order[0];
+    prev = key(first);
+    memo.set(d, prev);
+  }
+  return prev;
+}
+
+/**
+ * Candidates for a date in preference order. The first entry is never the dish chosen the day before
+ * (when there is more than one candidate). If a recipe lookup fails the caller moves to the next entry,
+ * which can then repeat; that is a degraded day, not the normal rule.
+ */
 export function rankedForDate(candidates: Candidate[], date: string): Candidate[] {
   const order = orderForDate(candidates, date);
   if (order.length < 2) return order;
-  const yesterday = orderForDate(candidates, addDays(date, -1))[0];
-  return order[0] && key(order[0]) === key(yesterday) ? [...order.slice(1), order[0]] : order;
+  const yesterday = chosenKey(candidates, addDays(date, -1));
+  return key(order[0]) === yesterday ? [...order.slice(1), order[0]] : order;
 }
 
 export function todayInNewYork(now: Date = new Date()): string {

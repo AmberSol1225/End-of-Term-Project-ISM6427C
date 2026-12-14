@@ -30,18 +30,30 @@ describe("rotation", () => {
   it("covers every candidate once", () => {
     expect(orderForDate(cands, "2026-12-14")).toHaveLength(cands.length);
   });
-  it("never repeats yesterday's first choice in first place, and varies across days", () => {
-    const firsts: string[] = [];
-    for (let i = 0; i < 30; i++) {
-      const d = addDays("2026-12-01", i);
-      const first = rankedForDate(cands, d)[0].dish.name;
-      firsts.push(first);
+  it("never serves the same dish two days running (compares with yesterday's ACTUAL pick), and varies", () => {
+    const real = candidatesOf(parseRestaurants(JSON.parse(readFileSync(new URL("../../data/restaurants.json", import.meta.url), "utf8"))));
+    for (const set of [cands, real]) {
+      expect(set.length).toBeGreaterThan(1);
+      let prev = "";
+      const seen = new Set<string>();
+      for (let i = 0; i < 700; i++) {
+        const p = rankedForDate(set, addDays("2026-01-01", i))[0];
+        const k = `${p.restaurant.slug}#${p.dish.rank}`;
+        expect(k).not.toBe(prev);
+        seen.add(k);
+        prev = k;
+      }
+      expect(seen.size).toBeGreaterThan(1);
     }
-    for (let i = 1; i < firsts.length; i++) {
-      const prevPrimary = orderForDate(cands, addDays("2026-12-01", i - 1))[0].dish.name;
-      expect(firsts[i]).not.toBe(prevPrimary);
-    }
-    expect(new Set(firsts).size).toBeGreaterThan(1);
+  });
+  it("is stable for a date whatever order the dates are asked in", () => {
+    const later = rankedForDate(cands, "2026-06-10")[0].dish.name;
+    const fresh = candidatesOf(data);
+    rankedForDate(fresh, "2026-03-01");
+    expect(rankedForDate(fresh, "2026-06-10")[0].dish.name).toBe(later);
+  });
+  it("a single candidate is returned as is (a repeat is unavoidable)", () => {
+    expect(rankedForDate(cands.slice(0, 1), "2026-12-14")).toHaveLength(1);
   });
   it("favours rank-1 dishes over many days", () => {
     const wins: Record<string, number> = {};
