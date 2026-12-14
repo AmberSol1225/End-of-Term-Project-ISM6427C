@@ -9,7 +9,7 @@ description: The GitHub Actions workflow that runs lint, unit and e2e tests and 
 Triggers: `push` and `pull_request` on `main`. Jobs (ubuntu-latest, Node LTS):
 1. `npm ci`
 2. `npx vitest run`
-3. `node scripts/build-agents.mjs`, then **secret check**: fail if `public/**` contains `sk-ant-`, `github_pat_`, `ghp_`, or any system-prompt body text from `.claude/agents/*.md`.
+3. **Secret check**: fail if `public/**` contains `sk-ant-`, `github_pat_`, `ghp_`, or any system-prompt body text from `.claude/agents/*.md`.
 4. `npx playwright install --with-deps chromium` then `npx playwright test --trace off` (served by `npx netlify dev` or a static server with mocked functions).
 5. Upload Playwright and axe reports as artifacts on failure.
 No secrets are needed in CI: Claude, GitHub and TheMealDB are all mocked.

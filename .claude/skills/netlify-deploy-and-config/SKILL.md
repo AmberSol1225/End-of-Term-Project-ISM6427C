@@ -11,7 +11,7 @@ Background: `docs/03-architecture.md`. Decisions: D2 (approved changes commit st
 ```toml
 [build]
   publish = "public"
-  command = "node scripts/build-agents.mjs"
+  command = "echo \"no build step\""
 
 [functions]
   directory = "netlify/functions"

@@ -33,7 +33,7 @@
 `scripts/validate-data.mjs` is safe to run: `scripts/**` is hard-denied, and it only `JSON.parse`s `data/restaurants.json`.
 
 **Options for the project lead (pick one):**
-- **B (recommended now):** the Netlify build runs only `node scripts/validate-data.mjs && node scripts/build-agents.mjs`. Unit and e2e tests run in GitHub Actions, which holds no secrets (`ci-github-actions`: "No secrets are needed in CI"). Bad data still fails the build. Failing tests show up in CI after the deploy instead of blocking it. No rule changes.
+- **B (recommended now):** the Netlify build runs only `node scripts/validate-data.mjs`. Unit and e2e tests run in GitHub Actions, which holds no secrets (`ci-github-actions`: "No secrets are needed in CI"). Bad data still fails the build. Failing tests show up in CI after the deploy instead of blocking it. No rule changes.
 - **A:** keep the tests in the build, but narrow the console allow-list from `tests/**` to `tests/e2e/**` and `tests/fixtures/**`. Make `tests/unit/**` and any `vitest.config.*` human-only (hard-deny), and pin Vitest's `include` to `tests/unit/**`. This changes CLAUDE.md, the `proposal-guardrails` skill and `docs/04` §4.6, so it needs the lead and a Claude Code session.
 - **C:** move to Pro for env-var scopes, so secrets are not in the build. This costs money and changes D3. Not recommended now.
 

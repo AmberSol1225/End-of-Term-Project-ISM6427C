@@ -1,0 +1,16 @@
+# Netlify reads this file on every deploy. Settings here override the
+# Build settings in the Netlify dashboard, so an old dashboard build command
+# that points at scripts which do not exist no longer runs.
+
+[build]
+  publish = "public"
+  # No build step yet: the site is plain static files in public/.
+  command = "echo 'No build step: publishing public/'"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; img-src 'self' https://www.themealdb.com data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Content-Type-Options = "nosniff"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"

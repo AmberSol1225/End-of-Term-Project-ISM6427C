@@ -66,7 +66,7 @@ Wave D:                    P9 hardening & release
 
 - **Goal:** an empty app that builds and deploys, with headers, the test harness and CI in place.
 - **Owners:** netlify-engineer (`netlify.toml`, build, env-var list) and qa-engineer (test harness, CI), reviewed by security-expert (headers, CSP, CI secret grep).
-- **Files:** `netlify.toml`, `package.json`, the lockfile, `.gitignore` (adds `public/vendor/`), `scripts/build-agents.mjs`, `scripts/copy-vendor.mjs`, `.github/workflows/**`, `tests/setup/**`, `vitest.config.*`, `playwright.config.*`, `public/index.html` (a placeholder only, handed to P5 afterwards).
+- **Files:** `netlify.toml`, `package.json`, the lockfile, `.gitignore` (adds `public/vendor/`), `scripts/copy-vendor.mjs`, `.github/workflows/**`, `tests/setup/**`, `vitest.config.*`, `playwright.config.*`, `public/index.html` (a placeholder only, handed to P5 afterwards).
 - **Done when:** a push to `main` deploys. The CSP is as in `docs/03` §3.2, with the exact Supabase origin (a `<ref>` placeholder until P1 step 10). `public/vendor/supabase.js` is produced by the build and not committed. Runtime deps are `@netlify/functions`, `@netlify/blobs`, `@anthropic-ai/sdk`, `jose` (functions) and `@supabase/supabase-js` (browser bundle only) (ADR 0010). CI runs lint, unit and e2e tests, plus a secret grep with `sb_secret_` added to the patterns. Build scripts read no `process.env`.
 
 ## P3. Design system and flows

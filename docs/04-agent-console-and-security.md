@@ -34,7 +34,7 @@ You are the PWA engineer for SoFlo Plates. ...
 | Model | `model`, resolved to an API model id: `opus`/`inherit`/missing → `claude-opus-5-5`; `sonnet` → `claude-sonnet-5-5`; `haiku` → `claude-haiku-5-5`; a full id is used as-is if it is in our allow-list of models |
 | Personality | `description`, plus the first paragraph of the body as a preview |
 
-**Build step** (`scripts/build-agents.mjs`): parse every `.claude/agents/*.md` and write `public/agents.json` with **only** `{slug, name, model, description}`, so the list page is static and fast. The **system prompt (body)** is read at runtime by the chat function from the bundled files (`included_files` in `netlify.toml`) and is never sent to the browser. The `tools:` line is Claude Code-specific: the console ignores it and gives every agent the same fixed, safe tool set (4.4).
+**Agent list** (`GET /api/agents`, console-only): the `agents` function parses every bundled `.claude/agents/*.md` at runtime and returns **only** `{slug, name, model, description}`. There is no build script for this. The **system prompt (body)** is read at runtime by the chat function from the bundled files (`included_files` in `netlify.toml`) and is never sent to the browser. The `tools:` line is Claude Code-specific: the console ignores it and gives every agent the same fixed, safe tool set (4.4).
 
 ## 4.3 Chatting with an agent (Claude Messages API)
 

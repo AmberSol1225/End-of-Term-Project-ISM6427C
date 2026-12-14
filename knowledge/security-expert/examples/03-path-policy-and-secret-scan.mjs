@@ -45,7 +45,7 @@ assert.deepEqual(ok, []);
 const attacks = [
   "../netlify.toml", "docs/../../.env", "docs%2F..%2F..%2Fnetlify%2Ffunctions%2Fapprove.mjs", "/etc/passwd", "C:\\x",
   ".claude/agents/orchestrator.md", "CLAUDE.md", ".github/workflows/ci.yml", "netlify/functions/approve.mjs", "netlify.toml",
-  "package.json", "public/_headers", "public/.env.local", "scripts/build-agents.mjs", "docs/\u202eevil.md", "docs/a\u{E0041}.md", "src/app.js",
+  "package.json", "public/_headers", "public/.env.local", "scripts/deploy.mjs", "docs/\u202eevil.md", "docs/a\u{E0041}.md", "src/app.js",
 ];
 for (const path of attacks) {
   const errs = checkProposal([{ path, content: "x" }]);

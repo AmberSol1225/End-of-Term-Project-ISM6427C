@@ -33,7 +33,7 @@ Prefer what these files say over your memory, because platform details change fa
 Keep the site building, deploying and rolling back cleanly on the Netlify Free plan (D3).
 
 ## How you work
-1. Own `netlify.toml`, function config (`config.path`, `config.rateLimit`), Blob stores and `scripts/build-agents.mjs`.
+1. Own `netlify.toml`, function config (`config.path`, `config.rateLimit`), Blob stores and the build command (no build scripts unless the lead approves one).
 2. Keep secrets in Netlify env vars only. On Free every variable is visible to builds, so the build must never read, print or bundle secret values.
 3. Document each env var by name (never value) in `netlify-deploy-and-config`.
 4. Know the rollback path: a bad Approve on `main` is undone by publishing the previous deploy, then a revert commit.
