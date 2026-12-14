@@ -8,7 +8,7 @@
 1. **The Claude API is called only from Netlify Functions.** `ANTHROPIC_API_KEY` lives in a Netlify environment variable and never appears in HTML, JS bundles, `agents.json`, logs or Blobs.
 2. **Agents can only propose; a human commits.** No agent tool can write to GitHub. Only `proposal-approve` writes, and only after a logged-in human clicks Approve on a specific proposal id.
 3. **Every safety check runs on the server, in code.** Prompts ("please don't edit X") are not security. The path allow-list, size limits and secret scan run in the approve function no matter what the model said.
-4. **Least privilege everywhere:** a GitHub token for one repo with one permission, a console open only to the `admin`/`super_admin` roles (Supabase Auth, decision D5, §4.7), rate limits, and a daily spend cap.
+4. **Least privilege everywhere:** a GitHub token for one repo with one permission, a console open only to the `super_admin` role with TOTP (`aal2`) (Supabase Auth, decision D5, §4.7), rate limits, and a daily spend cap.
 
 ## 4.2 Listing the agents
 
@@ -30,19 +30,19 @@ You are the PWA engineer for SoFlo Plates. ...
 
 | Console column | Source |
 |---|---|
-| Name | `name` |
-| Model | `model`, resolved to an API model id: `opus`/`inherit`/missing → `claude-opus-5-5`; `sonnet` → `claude-sonnet-5-5`; `haiku` → `claude-haiku-5-5`; a full id is used as-is if it is in our allow-list of models |
-| Personality | `description`, plus the first paragraph of the body as a preview |
+| Name | `name` (= slug), plus the persona name and role from `docs/agent-brains.md` |
+| Model | `model`, resolved to an API model id: `opus`/`inherit`/missing/anything unknown → `claude-opus-5-5`; `sonnet` → `claude-sonnet-5-5`; `haiku` → `claude-haiku-5-5`; one of those three full ids is accepted as-is (`resolveModel` in `netlify/lib/agents.ts`) |
+| Personality | from `docs/agent-brains.md`, plus `description` from the frontmatter |
 
-**Agent list** (`GET /api/agents`, console-only): the `agents` function parses every bundled `.claude/agents/*.md` at runtime and returns **only** `{slug, name, model, description}`. There is no build script for this. The **system prompt (body)** is read at runtime by the chat function from the bundled files (`included_files` in `netlify.toml`) and is never sent to the browser. The `tools:` line is Claude Code-specific: the console ignores it and gives every agent the same fixed, safe tool set (4.4).
+**Agent list** (`GET /api/agents`, console-only, as built): `netlify/lib/agents.ts` parses every bundled `.claude/agents/*.md`, the table in `docs/agent-brains.md` and the titles of `knowledge/<slug>/docs/*.md` and `examples/README.md` **at run time**, once per function instance. There is **no build script and no generated `agents.json`** (project lead, 2026-12-14). The response is `{agents:[{slug, name, persona, role, model, modelId, modelReason, personality, description, skills, knowledge:[{title, kind}]}]}`: titles only. The **system prompt (body)** and the knowledge text are read at run time by the chat and job functions from the bundled files (`included_files` in `netlify.toml`) and are never sent to the browser. The `tools:` line is Claude Code-specific: the console ignores it and gives every agent the same fixed, safe tool set (4.4).
 
 ## 4.3 Chatting with an agent (Claude Messages API)
 
 The `agent-chat` function (`POST /api/agents/:slug/chat`, console role required):
 
-1. Run `requireRole(req, CONSOLE_ROLES)` (verified Supabase token + role read from `profiles`, §4.7), then the Origin header and the rate limit; check the daily token budget.
-2. Load the agent's system prompt from the bundled `.claude/agents/{slug}.md`. The slug must match `^[a-z0-9-]+$` and an existing file. Never build a path from raw user input.
-3. Call Claude with the official TypeScript SDK (`@anthropic-ai/sdk`) and **stream** the reply back to the browser as Server-Sent Events.
+1. Run `consoleGate(req)`: `requireRole` (verified Supabase token, role read from `profiles`, `super_admin` with `aal2`, §4.7), then the Origin check. Netlify's `rateLimit` (10 per minute per IP) runs before the function. Check the daily token budget.
+2. Load the agent from the parsed registry (`getAgent(slug)`). The slug must match `SLUG_RE` and an agent that exists. Never build a path from raw user input.
+3. Call Claude with the official TypeScript SDK (`@anthropic-ai/sdk`) and **stream** the reply back to the browser as Server-Sent Events. The sketch below shows the idea only; the built frames are named events (`event: text`, `tool`, `proposal`, `done`, `error`), documented in `docs/api-contracts.md`.
 
 ```ts
 import Anthropic from "@anthropic-ai/sdk";
@@ -81,7 +81,7 @@ Claude API facts to respect (current as of the skill/docs consulted 2026-12-14):
 - **Stream long requests.** The SDKs expect streaming for large `max_tokens`, and it avoids HTTP timeouts.
 - **History is client-held:** the browser sends the visible conversation; the function trims it (e.g. the last 20 turns, at most about 50k tokens) and **never trusts a client-supplied system prompt or model**.
 
-**Fitting into 60 seconds:** a streaming function is still capped at 60 s (and 20 MB). Chat turns at `effort: "low"` with `max_tokens` of about 8k normally finish well within that. Add a server-side deadline of about 50 s: if it is reached, close the stream with `{done:true, truncated:true}` and let the UI offer "Continue". Anything that needs tools, file reading or code changes goes to a **job** (4.5).
+**Fitting into 60 seconds:** a streaming function is still capped at 60 s (and 20 MB). Chat turns at `effort: "low"` with `max_tokens` of about 8k normally finish well within that. Add a server-side deadline of about 50 s: if it is reached, close the stream with a `done` event with `outcome: "deadline"` and `truncated: true`, and let the UI offer "Continue as a background job". As built, chat runs the same tool loop as jobs (the three tools in 4.4) but with a 50 s deadline and at most 6 model calls (`CHAT_LIMITS` in `netlify/lib/claude.ts`); longer work goes to a **job** (4.5, `JOB_LIMITS`: 13 min, 15 model calls).
 
 ## 4.4 How an agent proposes code changes (tool use)
 
@@ -89,9 +89,9 @@ Give agents a **small, fixed tool set**, executed by our function code:
 
 | Tool | Effect | Risk |
 |---|---|---|
-| `list_repo_files(prefix)` | GitHub `GET /repos/{o}/{r}/git/trees/{branch}?recursive=1`, filtered to allow-listed paths | read-only |
-| `read_repo_file(path)` | GitHub `GET /repos/{o}/{r}/contents/{path}`; returns text and blob `sha` | read-only; allow-listed paths only |
-| `propose_changes({summary, files:[{path, content}]})` | **Stores a proposal in Blobs** with each file's current `baseSha`. **Does not touch GitHub.** | none until a human approves |
+| `list_files(dir)` | GitHub `GET /repos/{o}/{r}/git/trees/{branch}?recursive=1`, filtered to allow-listed paths | read-only |
+| `read_file(path)` | GitHub `GET /repos/{o}/{r}/contents/{path}`; returns text and blob `sha` | read-only; allow-listed paths only |
+| `propose_changes({title, summary, files:[{path, content}]})` (content `null` deletes) | **Stores a proposal in Blobs** with each file's current `baseSha`. **Does not touch GitHub.** | none until a human approves |
 
 Define `propose_changes` with `strict: true` and `additionalProperties: false`, and still validate the input again on the server. Run the manual tool loop (`while stop_reason === "tool_use"`): it is the documented choice when you need human-in-the-loop approval and custom checks. Return every `tool_result` for one assistant turn in a single user message, with `is_error: true` for failures (for example "path not allowed").
 
@@ -107,21 +107,21 @@ Define `propose_changes` with `strict: true` and `additionalProperties: false`, 
 
 **Job flow:**
 
-1. Browser → `POST /api/agents/:slug/jobs` (normal function, console role required). It writes `agent-jobs/{jobId}` = `{status:"queued", input, agent}` to Blobs (strong consistency), then calls the background function with **only** `{jobId}` plus an internal HMAC header (`INTERNAL_SECRET`). That keeps it far below 256 KB and stops outsiders from invoking the background function directly. It returns `{jobId}`.
+1. Browser → `POST /api/agents/:slug/jobs` (normal function, console role required). It writes `agent-jobs/{jobId}` = `{status:"queued", input, agent}` to Blobs (strong consistency), then calls the background function with **only** `{jobId}` plus an internal HMAC header (`INTERNAL_SECRET`). That keeps it far below 256 KB and stops outsiders from invoking the background function directly. It returns 202 `{jobId, status: "queued"}`. Before creating the job it takes one of the 2 running-job slots (`counters/job-slots`), or answers 429 `too_many_jobs`.
 2. Background function `agent-job-run` (`POST /api/agent-job-run`, `netlify/functions/agent-job-run.mts`; ADR 0006): verifies the HMAC, loads the job, and **exits if the status is not `queued`** (makes Netlify's automatic retries idempotent). It sets `running` and runs the tool loop. Each Claude call uses `stream(...).finalMessage()` internally. After each step it appends a short progress line (`"Read public/sw.js"`, `"Drafted 2 file changes"`) with `setJSON(..., { onlyIfMatch: etag })`.
-3. **Own deadline at about 13 minutes:** if it is reached, save the conversation so far as a checkpoint and set `status:"paused"`. The UI shows "Continue", which starts a new job from the checkpoint.
+3. **Own deadline at about 13 minutes:** if it is reached, save the conversation so far as a checkpoint and set `status:"paused"`. The UI shows "Continue", which calls `POST /api/agents/:slug/jobs` with `{resumeFrom: <paused job id>}`. That claims the checkpoint once (`resumedBy`, so a double click cannot start two) and starts a new `queued` job from it; the background function itself only ever starts `queued` jobs (ADR 0006).
 4. Browser polls `GET /api/jobs/:jobId` every 2 s (back off to 5 s), with strong-consistency reads. When `done`, it shows the result and the proposal card.
 5. Use a task budget or a hard `max_tokens` plus a turn cap (e.g. at most 15 tool turns) so a job cannot burn unlimited tokens.
 
 ## 4.6 Approve → commit → redeploy
 
-`POST /api/proposals/:id/approve`, `requireRole` (token + role re-read at the moment of approval) + Origin check + rate limit, then **in this order**:
+`POST /api/proposals/:id/approve`, `consoleGate` (token + role + `aal2` re-read at the moment of approval, then the Origin check) + rate limit, then **in this order** (the built timeline, with the daily-cap reservation and the tree check, is the header comment of `netlify/functions/proposal-approve.mts`):
 
 1. Load the proposal with a strong read. It must be `pending`; flip it to `approving` with `onlyIfMatch` so a double click cannot commit twice.
 2. **Re-validate every file (the server-side guardrail):**
    - Normalise the path. Reject absolute paths, `..`, backslashes, `%2e`-style encodings, empty segments, symlinks.
    - **Allow-list** (glob, deny by default): `public/**`, `data/restaurants.json`, `docs/**`, `tests/**`.
-   - **Hard deny, even if the allow-list is widened later:** `netlify.toml`, `netlify/**` (functions, so agents cannot weaken their own guardrails), `.claude/**` (agents cannot rewrite themselves), `knowledge/**` (agents cannot rewrite the reference notes they are told to prefer over memory), `.github/**`, `package.json`, lockfiles, `scripts/**`, `.env*`, any dotfile at the root. **Proposed additions for Supabase Auth (P1, §4.7; needs the lead, as CLAUDE.md lists the rule):** `public/vendor/**` (vendored supabase-js, ADR 0010), `public/js/auth.js`, `public/sw.js`, and every page and script that hosts the sign-in, reset or console UI (proposed: `public/console.html`, `public/js/console*.js`; decision D-a in `docs/security-supabase-auth.md` §6). Agent-written code there could read passwords and tokens. The secret scan also rejects `sb_secret_` and JWT-shaped `eyJ….eyJ…` strings (D-b).
+   - **Hard deny, even if the allow-list is widened later:** `netlify.toml`, `netlify/**` (functions, so agents cannot weaken their own guardrails), `.claude/**` (agents cannot rewrite themselves), `knowledge/**` (agents cannot rewrite the reference notes they are told to prefer over memory), `.github/**`, `package.json`, lockfiles, `scripts/**`, `.env*`, any dotfile at the root. **Additions for Supabase Auth (P1, §4.7; D-a in `docs/security-supabase-auth.md` §6; awaiting the lead, as CLAUDE.md lists the rule):** `public/vendor/**` (vendored supabase-js, ADR 0010), `public/_headers` and `public/_redirects` are hard-denied. As built, `netlify/lib/pathPolicy.ts` also enforces a `PENDING_LEAD_DENY` list now, because denying more is the fail-closed direction: `public/js/auth.js`, `public/js/auth-pages.js`, `public/auth/**`, `public/console/**`, `public/js/console/**`, `public/sw.js`, `public/js/sw-register.js`, any script at the site root (`public/*.js`), `public/manifest.webmanifest`, `public/reset-password*` and the guardrail tests themselves. Agent-written code there could read passwords and tokens, or install a service worker. If the lead rejects D-a, the list is removed in a reviewed Claude Code session. The secret scan also rejects `sb_secret_` and JWT-shaped `eyJ….eyJ…` strings (D-b).
    - At most 10 files per proposal and 100 KB per file; UTF-8 text only.
    - **Secret scan:** reject content matching key patterns (`sk-ant-`, `github_pat_`, `ghp_`, `-----BEGIN`, long high-entropy strings).
 3. **Conflict check:** for each file, the current blob `sha` on the branch must equal the proposal's `baseSha`. If not, mark the proposal `stale` and ask the agent to redo it.
@@ -129,7 +129,7 @@ Define `propose_changes` with `strict: true` and `additionalProperties: false`, 
    `GET git/ref/heads/main` → `GET git/commits/{sha}` (base tree) → `POST git/blobs` (per file) → `POST git/trees` (`base_tree`) → `POST git/commits` (`parents:[head]`, message `"agent(<name>): <summary>\n\nApproved-in: Agent Console, proposal <id>"`) → `PATCH git/refs/heads/main` (`force: false`).
    The simpler Contents API (`PUT /repos/{owner}/{repo}/contents/{path}` with `message`, Base64 `content`, the file's `sha` when updating, optional `branch`) makes **one commit per file**, and GitHub warns that parallel create/delete calls on it **conflict**, so calls must be serial. That is acceptable only for single-file proposals.
 5. Save `commitSha`, set `committed`, return the commit URL. **Netlify sees the push to `main` and redeploys** (doc 3.6). The UI shows "Deploying…" and the PWA's update toast picks up the new service worker.
-6. If anything fails, set the proposal back to `pending` with the error. Never half-commit (the Git Data API flow only moves the branch ref at the very last step).
+6. If anything fails, record the error and release the approval slot. A guardrail failure sets `failed` (422 `guardrail_failed`), a conflict sets `stale` (409 `stale`), and anything else (GitHub error, `main` moved twice, daily cap) goes back to `pending`. Never half-commit (the Git Data API flow only moves the branch ref at the very last step). As built, the commit message is `agent(<slug>): <title>`, then the summary, then `Approved-in: Agent Console, proposal <id>`.
 
 **Decision D2 (2026-12-14): commit straight to `main`.** The variant below is recorded only as a future option and is **not** being built now.
 
@@ -143,11 +143,11 @@ The full design, threat model, SQL and tests are in `docs/security-supabase-auth
 
 - **Accounts:** Supabase Auth from the browser with supabase-js: email + password sign-up, sign-in, sign-out, forgot password, and "Continue with Google" (`signInWithOAuth({ provider: "google" })`). Use `flowType: "pkce"`, which must be set explicitly, and an exact-entry redirect allow-list. Use only the project URL and the **publishable** key; no secret or `service_role` key exists anywhere.
 - **Roles:** `public.profiles.role` ∈ `user` (default) | `admin` | `super_admin`. RLS lets a user read only their own row. There is no update or insert grant or policy, and a trigger blocks role changes by anyone but the project owner. The lead promotes in the Supabase SQL editor. Sign-up gives zero console power.
-- **Every console function** (`/api/agents*`, `/api/jobs/*`, `/api/proposals/*`) calls `requireRole(req, CONSOLE_ROLES)` first:
+- **Every console function** (`/api/agents*`, `/api/jobs/*`, `/api/proposals*`) calls `consoleGate(req)` first, which runs `requireRole(req)` (no role list is passed; it always uses `CONSOLE_ROLES`) and then the Origin check:
   1. `Authorization: Bearer <jwt>` only, never a cookie, query string or body.
   2. Verify the signature against the project JWKS (ES256/RS256 only); check `iss`, `aud = authenticated`, `exp`, `role = authenticated`, UUID `sub`, not anonymous.
   3. Read the role from `profiles` with the user's own token under RLS, on **every** request, never cached, so a demotion works on the next request.
-  4. Allowed roles are one frozen constant, `CONSOLE_ROLES = ["super_admin", "admin"]`; console roles also need `aal = aal2` (mandatory TOTP, decision D-c).
+  4. Allowed roles are one frozen constant, `CONSOLE_ROLES = ["super_admin"]` (project lead, 2026-12-14; `admin` is a known role with no console access); the console role also needs `aal = aal2` (mandatory TOTP, decision D-c).
   5. Fail closed: **401** `auth_required`/`auth_invalid`; **403** `no_profile`/`profile_mismatch`/`forbidden_role`/`mfa_required`; **503** `auth_unavailable` for missing config or a JWKS/REST failure. No bypass flag exists.
   Verification uses `jose` in functions (no supabase-js there); the role read is a plain `fetch` to `/rest/v1/profiles` with the publishable key and the user's token. The browser never reads Supabase tables; the UI learns its role from `GET /api/me`. `GET /api/config` serves only `{supabaseUrl, publishableKey}`. `/api/login` and `/api/logout` are removed.
 - **Sign-up:** invite-only at launch (D-e). Open sign-up is safe by design (`user` has no console power) and can be switched on later. Password minimum length 12 (D-c).
@@ -185,10 +185,10 @@ These replace the cookie/scrypt items of `docs/security-review-2026-12-14.md` §
 
 ### No secrets in the browser
 
-- `agents.json` holds name, model and description only. System prompts, keys and tokens stay server-side.
+- `GET /api/agents` returns names, models, personalities, skills and knowledge **titles** only (there is no `agents.json`). System prompts, knowledge text, keys and tokens stay server-side.
 - CSP `connect-src 'self' https://<ref>.supabase.co` (exact origin), so the page can only call our own functions and Supabase Auth.
 - The browser holds only the Supabase URL and the **publishable** key (from `/api/config`); both are public by design.
-- The service worker never caches `/api/agents/*`, `/api/jobs/*`, `/api/proposals/*`, `/api/me`, `/api/agent-job-run` or any request to the Supabase origin (`/auth/v1/*`), and it caches only the routes listed in doc 02 §2.3 (deny by default).
+- The service worker never caches `/api/agents*`, `/api/jobs*`, `/api/proposals*`, `/api/me`, `/api/config`, `/api/agent-job-run`, `/console*`, `/js/console/*`, `/auth*`, `/vendor/*` or any request to the Supabase origin (`/auth/v1/*`), and it caches only the routes listed in doc 02 §2.3 (deny by default).
 - Do not put secrets in `netlify.toml`, the repo or build logs. Netlify env vars marked secret are masked in logs.
 
 ### Rate limits and spend
@@ -197,10 +197,15 @@ These replace the cookie/scrypt items of `docs/security-review-2026-12-14.md` §
 |---|---|---|
 | Sign-in / sign-up / reset | (none of ours: browser → Supabase) | Supabase per-IP and per-user limits; TOTP for console roles |
 | `/api/me` | 30 / 60 s | `no-store` |
+| `/api/agents`, `/api/proposals`, `/api/proposals/:id` | 30 / 60 s | `no-store` |
+| `/api/jobs/:id` | 60 / 60 s | polled every 2–5 s |
 | `/api/agents/:slug/chat` | 10 / 60 s | daily token budget |
 | `/api/agents/:slug/jobs` | 3 / 60 s | at most 2 running jobs at a time |
 | `/api/proposals/:id/approve` | 5 / 60 s | idempotent via `onlyIfMatch`; **at most 10 approvals (= production builds) per day** on the Free plan (D3), counted in Blobs |
-| Public `/api/meal`, `/api/restaurants` | 60 / 60 s | CDN caching |
+| `/api/proposals/:id/reject` | 10 / 60 s | |
+| `/api/agent-job-run` | none (whether `rateLimit` applies to background functions is unverified) | HMAC check, ADR 0006 |
+| Public `/api/meal`, `/api/restaurants`, `/api/config` | 60 / 60 s | CDN caching (`/api/config`: `no-store`) |
+| Public `/api/search`, `/api/today` | 30 / 60 s | CDN caching |
 
 - **Daily token budget** (`CLAUDE_DAILY_TOKEN_BUDGET`): add `usage.input_tokens + usage.output_tokens` from every response to a Blobs counter; refuse new calls once it is exceeded.
 - In the Claude Console, put the key in its own **workspace with a monthly spend limit**, so even a bug cannot run up a large bill.

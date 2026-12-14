@@ -1,6 +1,6 @@
 # Supabase Auth: security design for the Agent Console
 
-> Lane: security-expert (Vera), 2026-12-14. Design only; nothing here is built yet. This is the security side of ADR 0009 (accepted, decision D5) and the review of ADR 0010 (proposed; verdict in §7).
+> Lane: security-expert (Vera), 2026-12-14. This is the security side of ADR 0009 (accepted, decision D5) and the review of ADR 0010 (proposed; verdict in §7). Written as a design before the build; the gate is now built in `netlify/lib/auth.ts` and `roles.ts`, and the browser side in `public/js/auth.js` and `public/auth/*.html`. The Wave C architecture review (software-architect, 2026-12-14) updated R3, R6, R8, R9, S8, S9, S18 and D-c to match the build and the lead's `CONSOLE_ROLES = ["super_admin"]` decision.
 > Sources: the Supabase docs source at `raw.githubusercontent.com/supabase/supabase/master/apps/docs/content/` (supabase.com itself is blocked by the session proxy). Each citation gives the canonical page and, in brackets, the file read. Anything not read there is marked **unverified**.
 > Note: the brief pointed to `guides/api/api-keys.mdx`. That file does not exist; the API keys page is `guides/getting-started/api-keys.mdx`.
 
@@ -47,13 +47,13 @@ Assets: the super_admin's session (it can Approve commits to production, D2), th
 - Ignore `user_metadata`, `app_metadata`, the JWT's own `role` claim (always `authenticated`) and any role sent by the client.
 - The browser never queries Supabase tables; the UI gets its role only from `GET /api/me`, which runs the same steps without a role filter.
 
-**R3. The allowed roles live in one constant**, `CONSOLE_ROLES = Object.freeze(["super_admin", "admin"])` in `netlify/lib/roles.ts`. Compare exactly and case-sensitively. `"Admin"`, `" admin"`, `""`, `null` and any role outside `user|admin|super_admin` → 403 `forbidden_role`. **UI hiding is not security:** every function decides for itself.
+**R3. The allowed roles live in one constant**, `CONSOLE_ROLES = Object.freeze(["super_admin"])` in `netlify/lib/roles.ts` (project lead, 2026-12-14, CLAUDE.md D5; `admin` is a known role with no console access and gets 403 `forbidden_role`). Compare exactly and case-sensitively. `"Admin"`, `" admin"`, `""`, `null` and any role outside `user|admin|super_admin` → 403 `forbidden_role`. **UI hiding is not security:** every function decides for itself.
 
 **R4. Order the checks cheap-first and deny early:** header → signature and claims → role (one REST call) → `aal2` → only then Origin, the body, Blobs, Claude or GitHub. A `user` never causes a Claude call, a Blobs write or an Auth-server call.
 
 **R5. Re-read the role on every request; never cache it** (not in Blobs, module scope or the JWT). A demotion takes effect on the next request. Do not use a custom access-token claim for the role: a JWT "is not always up-to-date" until refreshed ([RLS guide](https://supabase.com/docs/guides/database/postgres/row-level-security)).
 
-**R6. Keep tokens short-lived and revocable.** Set JWT expiry to 900 s (default 3600; Supabase advises against going below 5 minutes, [Sessions](https://supabase.com/docs/guides/auth/sessions) [`guides/auth/sessions.mdx`]). Refresh tokens never expire on their own, and session time-box and inactivity limits are **Pro plan only** (same page). So add the session check in SQL §3.2, which makes a signed-out token read no profile (403 at once). Also offer "Sign out everywhere" (`signOut({ scope: "global" })`; option name **unverified**).
+**R6. Keep tokens short-lived and revocable.** Set JWT expiry to 900 s (default 3600; Supabase advises against going below 5 minutes, [Sessions](https://supabase.com/docs/guides/auth/sessions) [`guides/auth/sessions.mdx`]). Refresh tokens never expire on their own, and session time-box and inactivity limits are **Pro plan only** (same page). So add the session check in SQL §3.2, which makes a signed-out token read no profile (403 at once). Also offer "Sign out everywhere" (`signOut({ scope: "global" })`). The scope names `global`, `local` and `others` match `SIGN_OUT_SCOPES` in the installed auth-js 2.120.0 (`lib/types.d.ts`, checked 2026-12-14); "Sign out" uses `local`, and a password change ends the other sessions with `others`.
 
 **R7. Fail closed, with no bypass.** Missing or malformed `SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY` (including a key that does not start `sb_publishable_`) → 503 `auth_unavailable` from every console route and `/api/me`, before any fetch, and 503 `config_missing` from `GET /api/config`. Validate the URL as `^https://[a-z0-9]{20}\.supabase\.co$`; the format is **unverified** for custom domains.
 
@@ -66,11 +66,12 @@ Assets: the super_admin's session (it can Approve commits to production, D2), th
 
 A JWKS outage must be 503, not 401, so it does not read as "bad login". Ivo's example currently returns 401 for it; it fails closed either way. There is no `AUTH_DISABLED`, `NODE_ENV`, `CONTEXT=dev` or localhost bypass; tests use a fake JWKS, not a switch.
 
-**R8. PKCE, set explicitly.** supabase-js defaults to the implicit flow, which puts tokens in the URL fragment ([Passwords](https://supabase.com/docs/guides/auth/passwords) [`guides/auth/passwords.mdx`]; `_partials/oauth_pkce_flow.mdx`), so set `auth: { flowType: "pkce" }` (ADR 0010). The code lives 5 minutes and works once ([PKCE flow](https://supabase.com/docs/guides/auth/sessions/pkce-flow) [`guides/auth/sessions/pkce-flow.mdx`]). After the exchange, remove `?code=` with `history.replaceState`. Use the `signInWithOAuth({ provider: "google" })` redirect, not Google One Tap, which needs a third-party Google script that our CSP forbids ([Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) [`guides/auth/social-sign-in/auth-google.mdx`]).
+**R8. PKCE, set explicitly.** supabase-js defaults to the implicit flow, which puts tokens in the URL fragment ([Passwords](https://supabase.com/docs/guides/auth/passwords) [`guides/auth/passwords.mdx`]; `_partials/oauth_pkce_flow.mdx`), so set `auth: { flowType: "pkce" }` (ADR 0010). The code lives 5 minutes and works once ([PKCE flow](https://supabase.com/docs/guides/auth/sessions/pkce-flow) [`guides/auth/sessions/pkce-flow.mdx`]). After the exchange, remove `?code=` with `history.replaceState`. As built: `detectSessionInUrl: false`, so supabase-js never reads the address by itself; only `/auth/callback.html` and `/auth/reset.html` exchange a `?code=`, explicitly, with `exchangeCodeForSession`. Email links (confirm, reset, invite) use `token_hash` templates verified with `verifyOtp({ token_hash, type })`, because the PKCE verifier lives in one tab's `sessionStorage` (R14) and a link opened from a mail app opens a new tab. Each page accepts a fixed list of types (callback: `email`, `signup`; reset: `recovery`, `invite`), and no page accepts a `next` or return-URL parameter. Use the `signInWithOAuth({ provider: "google" })` redirect, not Google One Tap, which needs a third-party Google script that our CSP forbids ([Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) [`guides/auth/social-sign-in/auth-google.mdx`]).
 
 **R9. Redirect allow-list: exact entries only** (decision D-d).
 - Site URL = the production origin.
-- Redirect URLs = `https://<prod-host>/auth/callback` and `https://<prod-host>/auth/reset`, nothing else.
+- Redirect URLs = `https://<prod-host>/auth/callback.html` and `https://<prod-host>/auth/reset.html` (the exact `redirectTo` values `public/js/auth.js` sends), nothing else.
+- Email templates (confirm sign-up, reset password, invite) link to those two pages with `?token_hash={{ .TokenHash }}&type=…` (`docs/06-build-plan.md` P1 step 7a).
 - Supabase recommends "the exact redirect URL path … in production" ([Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)).
 
 **R10. Supabase Auth settings** ([Production checklist](https://supabase.com/docs/guides/security/production-checklist) [`guides/security/production-checklist.mdx`]; [General configuration](https://supabase.com/docs/guides/auth/general-configuration) [`guides/auth/general-configuration.mdx`]):
@@ -343,8 +344,8 @@ Use a locally generated ES256 key and a fake JWKS; mock the REST profile read; n
 | S5 | Valid token, profile role `user` | 403 `forbidden_role`, and no Claude, Blobs, GitHub or Auth-server call made |
 | S6 | Valid token, no row (or §3.2 signed-out session) | 403 `no_profile` |
 | S7 | Row returned with `id ≠ sub` | 403 `profile_mismatch` |
-| S8 | Valid token, role `admin`/`super_admin`, `aal2` | 200 (or the route's success status) |
-| S9 | Admin token, then the profile mock flips to `user` before the next request | 2nd request 403 |
+| S8 | Valid token, role `super_admin`, `aal2` → 200 (or the route's success status); role `admin`, `aal2` → 403 `forbidden_role` | as stated |
+| S9 | `super_admin` token, then the profile mock flips to `user` before the next request | 2nd request 403 |
 | S10 | Role `user` + body `{"role":"super_admin"}` and header `X-Role: super_admin` | 403 |
 | S11 | Role `user` + token `user_metadata.role`/`app_metadata.role` = `"super_admin"` | 403 |
 | S12 | `SUPABASE_URL` unset or malformed; `SUPABASE_PUBLISHABLE_KEY` unset or not starting `sb_publishable_` | console routes and `/api/me`: 503 `auth_unavailable`, before any fetch; `GET /api/config`: 503 `config_missing` |
@@ -353,7 +354,7 @@ Use a locally generated ES256 key and a fake JWKS; mock the REST profile read; n
 | S15 | Console role with `aal: "aal1"` | 403 `mfa_required` |
 | S16 | POST with a valid admin token but `Sec-Fetch-Site: cross-site` / foreign `Origin` / `text/plain` body | 403 |
 | S17 | SQL: `knowledge/supabase-auth-engineer/examples/03-profiles-rls.mjs` (23 cases; supabase-auth-engineer Mira's example, built by Ivo) green locally, and the same four checks run once on the real project: own-role update → error, insert → error, anon select → error, sign-up with `role` in metadata → `user` | pass |
-| S18 | `GET /api/me` with a `user` token → 200 `{id,email,role:"user"}`, `Cache-Control: no-store`; `GET /api/config` → exactly two keys, no `sb_secret_`, `Cache-Control: no-store` | pass |
+| S18 | `GET /api/me` with a `user` token → 200 `{id,email,role:"user",aal}`, `Cache-Control: no-store`; `GET /api/config` → exactly two keys, no `sb_secret_`, `Cache-Control: no-store` | pass |
 | S19 | `POST /api/login` and `/api/logout` | 404 |
 | S20 | pathPolicy rejects proposals touching `public/vendor/x.js`, `public/js/auth.js`, `public/sw.js`, and content containing `sb_secret_…` or a JWT-shaped `eyJ….eyJ…` string | rejected |
 | S21 | Built `public/**` contains no `sb_secret_` and no JWT-shaped strings; console routes and the Supabase origin are absent from SW caches | pass |
@@ -371,7 +372,7 @@ Use a locally generated ES256 key and a fake JWKS; mock the REST profile read; n
 **D-c. Passwords and MFA.**
 - Everyone: minimum length 12, no composition rules (length beats character classes; password managers and paste allowed, WCAG 2.2 SC 3.3.8).
 - Leaked-password protection is Pro only ([Password security](https://supabase.com/docs/guides/auth/password-security) [`guides/auth/password-security.mdx`]), so we go without it.
-- **`admin` and `super_admin`: TOTP is mandatory**, enforced server-side by `aal === "aal2"` (R13). This also applies to Google-only admins, because `aal1` is all a Google sign-in gives Supabase.
+- **Console role (`super_admin`; `admin` before the lead's 2026-12-14 change): TOTP is mandatory**, enforced server-side by `aal === "aal2"` (R13). This also applies to Google-only admins, because `aal1` is all a Google sign-in gives Supabase. `GET /api/me` returns `aal`, so the browser sends a `super_admin` at `aal1` to `/auth/mfa.html` first.
 - Needs TOTP enrol and challenge screens (Dax/Inés, reviewed by Wren).
 
 **D-d. The deploy-preview wildcard `https://**--<site>.netlify.app/**`: rejected.** Never add it to the production project.

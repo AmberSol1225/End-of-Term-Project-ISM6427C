@@ -40,7 +40,7 @@
 }
 ```
 
-(The app name is a placeholder; the team picks the real one.) Also add for iOS: `<link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">`, `<meta name="theme-color">`, and `viewport-fit=cover` with CSS `env(safe-area-inset-*)` padding, so content clears the notch in standalone mode.
+(The app name is **SoFlo Plates**, as in `public/manifest.webmanifest`.) Also add for iOS: `<link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">`, `<meta name="theme-color">`, and `viewport-fit=cover` with CSS `env(safe-area-inset-*)` padding, so content clears the notch in standalone mode.
 
 ## 2.2 How install works on each platform
 

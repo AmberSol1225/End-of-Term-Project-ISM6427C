@@ -73,7 +73,7 @@ Each skill is a reusable body of knowledge. Most become a Claude Code skill file
 | `console-auth` | **Superseded by D5 / ADR 0009** (kept for history): the old password gate (scrypt hash in an env var), signed `__Host-` cookie, session revocation, CSRF/Origin checks, login lockout. Only the cookie-free ideas that still apply were carried over | security-expert | agent-console-engineer, frontend-engineer, qa-engineer |
 | `supabase-auth` | Supabase email and password, Continue with Google (PKCE), forgot password, publishable key only (never a secret or `service_role` key), redirect URLs for Netlify, SMTP and rate limits, what the browser session means for XSS | supabase-auth-engineer | security-expert, frontend-engineer, netlify-engineer, qa-engineer, software-architect |
 | `supabase-rls-and-roles` | `profiles` table and RLS, `CONSOLE_ROLES` in one file, verifying the token with `jose`, reading the role with the user's own token, fixed 401/403/503 codes, how the lead assigns `super_admin` | supabase-auth-engineer | security-expert, agent-console-engineer, qa-engineer, software-architect |
-| `secrets-and-least-privilege` | Env vars only, nothing secret in the bundle or `agents.json`, CSP, token expiry, log redaction, rate limits, Claude spend caps | security-expert | netlify-engineer, agent-console-engineer, software-architect, qa-engineer |
+| `secrets-and-least-privilege` | Env vars only, nothing secret in the bundle or the `/api/agents` response, CSP, token expiry, log redaction, rate limits, Claude spend caps | security-expert | netlify-engineer, agent-console-engineer, software-architect, qa-engineer |
 
 ### Mobile, design and front end
 

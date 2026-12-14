@@ -38,6 +38,21 @@ The browser uses `public/js/auth.js` only: `authFetch`, `getMe`, `isConsoleUser`
 
 There is no deploy-finished signal under D4: after Approve the UI shows "Deploying" and links to `commitUrl`.
 
+### Console error codes (besides the auth codes above, `bad_origin`, 413 `too_large` and 415 `bad_content_type`)
+
+| Route | Codes |
+|---|---|
+| `GET /api/agents` | 500 `agents_unavailable` |
+| `POST /api/agents/:slug/chat` | 404 `agent_not_found`, 400 `bad_messages`, 503 `claude_unconfigured`, 429 `agent_budget_used` (all before the stream starts; after it starts, failures are an `error` event) |
+| `POST /api/agents/:slug/jobs` | the chat codes, plus 503 `jobs_unconfigured`, 400 `bad_job_id`, 404 `job_not_found`, 409 `not_paused` / `already_resumed`, 429 `too_many_jobs` (two jobs already running), 500 `job_not_created`, 502 `job_trigger_failed` |
+| `GET /api/jobs/:id` | 400 `bad_job_id`, 404 `job_not_found` |
+| `GET /api/proposals?status=` | 400 `bad_status` |
+| `GET /api/proposals/:id` | 400 `bad_proposal_id`, 404 `proposal_not_found` |
+| `POST /api/proposals/:id/approve` | 400 `bad_proposal_id`, 404 `proposal_not_found`, 503 `github_unconfigured`, and the codes in the table above |
+| `POST /api/proposals/:id/reject` | 400 `bad_proposal_id`, 404 `proposal_not_found`, 409 `not_pending` |
+
+`POST /api/agent-job-run` is internal (ADR 0006): the browser never calls it, and Netlify always answers an empty 202.
+
 ### SSE chat events
 
 | Event | Data | Notes |
@@ -45,7 +60,7 @@ There is no deploy-finished signal under D4: after Approve the UI shows "Deployi
 | `text` | `{type:"text", text}` | A delta; append it to the message. |
 | `tool` | `{type:"tool", name, status:"start"|"ok"|"error", detail}` | |
 | `proposal` | `{type:"proposal", id, title, files}` | |
-| `done` | `{type:"done", outcome:"done"|"deadline"|"max_turns"|"max_tokens"|"refused", proposalIds, usage, truncated}` | For `deadline` and `max_turns`, offer "Continue as a background job". |
-| `error` | `{type:"error", code, message}` | |
+| `done` | `{type:"done", outcome:"done"|"deadline"|"max_turns"|"max_tokens", stopReason, proposalIds, usage, truncated}` | `truncated` is true for every outcome except `done`. For `deadline` and `max_turns`, offer "Continue as a background job". |
+| `error` | `{type:"error", code, message, proposalIds?}` | `code` is `refused` (the model declined), `agent_budget_used` (the daily budget ran out mid-turn), a Claude API failure (`claude_rate_limited`, `claude_unavailable`, `claude_auth`, `claude_error`, `stream_error`, `claude_stopped`), `cancelled`, or `internal` (`netlify/lib/claude.ts`). |
 
-Exactly one `done` or `error` event ends the stream.
+Each frame is `event: <type>` then `data: <JSON>` and a blank line; the JSON repeats the type. Exactly one `done` or `error` event ends the stream. The response is `text/event-stream`, `Cache-Control: no-store`.

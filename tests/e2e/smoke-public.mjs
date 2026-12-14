@@ -323,7 +323,7 @@ async function run() {
           // Fully hidden = the focused box lies entirely inside the bar (2.4.11 AA fails only when the control is entirely hidden).
           return b.top >= q.top && b.bottom <= q.bottom && b.left >= q.left - 1 && b.right <= q.right + 1;
         });
-        const bars = [...document.querySelectorAll(".recipe-bar, .tab-bar")].some((o) => o.contains(el));
+        const bars = [...document.querySelectorAll(".recipe-bar, .tab-bar, .site-header")].some((o) => o.contains(el));
         return { name: (el.getAttribute("aria-label") || el.textContent || el.id || el.tagName).trim().slice(0, 30), inBar: bars, covered: !bars && (overlap(".recipe-bar") || overlap(".tab-bar") || overlap(".site-header")) };
       });
       if (!r) continue;
