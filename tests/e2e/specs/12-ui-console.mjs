@@ -67,11 +67,11 @@ export default function (t, ctx) {
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
       // a super_admin with an enrolled factor is asked for the six-digit code
       await page.waitForURL(/\/auth\/mfa/, { timeout: 8000 });
-      await page.getByLabel("Six-digit code").first().fill("000000");
-      await page.getByRole("button", { name: /Confirm/ }).first().click();
+      await page.locator("#challenge-code").fill("000000");
+      await page.locator('form[data-form="mfa-challenge"] button[type=submit]').click();
       await see(page.getByText("That code didn't work"), "wrong code message");
-      await page.getByLabel("Six-digit code").first().fill(TOTP_CODE);
-      await page.getByRole("button", { name: /Confirm/ }).first().click();
+      await page.locator("#challenge-code").fill(TOTP_CODE);
+      await page.locator('form[data-form="mfa-challenge"] button[type=submit]').click();
       await page.waitForURL(/\/console\/?$/, { timeout: 10000 });
       await see(page.getByRole("heading", { level: 1, name: "Agents" }), "Agents heading");
     } finally { await s.close(); }
@@ -148,6 +148,7 @@ export default function (t, ctx) {
       await page.getByRole("button", { name: /^Approve/ }).click();
       await dialog.getByRole("button", { name: "Publish", exact: true }).click();
       await see(page.getByText(/Published|Publishing|Deploying/i).first(), "publishing status");
+      for (let i = 0; i < 40 && ctx.github.commitsAfter(before).length === 0; i++) await new Promise((r) => setTimeout(r, 250));
       const commits = ctx.github.commitsAfter(before);
       equal(commits.length, 1, "commits on fake main");
       deepKeys(ctx.github.changedIn(ctx.github.head()), ["docs/e2e-ui-note.md"]);
@@ -156,7 +157,7 @@ export default function (t, ctx) {
   });
 
   t.test("a proposal that touches a blocked file shows 'Blocked' and offers no Approve button", async () => {
-    const id = await ctx.seedProposal({ files: [{ path: "netlify.toml", content: "# nope\n" }], title: "Blocked edit" });
+    const id = await ctx.seedProposal({ files: [{ path: "netlify.toml", before: "old", after: "# nope\n", baseSha: null }], title: "Blocked edit" });
     const s = await signedIn("superAal2");
     try {
       await open(s.page, `/console/proposals/${id}`);
@@ -167,8 +168,8 @@ export default function (t, ctx) {
   });
 
   t.test("stale proposal: main moved, Publish says 'Not published: main changed since this proposal.' and nothing is committed", async () => {
-    const id = await ctx.seedProposal({ files: [{ path: "docs/e2e-stale-ui.md", content: "# stale\n" }], title: "Stale edit" });
-    ctx.github.advanceMain([{ path: "docs/e2e-moved.md", content: "# moved\n" }], "someone else pushed");
+    const id = await ctx.seedProposal({ files: [{ path: "docs/e2e-stale-ui.md", before: null, after: "# stale\n", baseSha: null }], title: "Stale edit" });
+    ctx.github.advanceMain({ "docs/e2e-moved.md": "# moved\n" }, "someone else pushed");
     const after = ctx.github.head();
     const s = await signedIn("superAal2");
     try {

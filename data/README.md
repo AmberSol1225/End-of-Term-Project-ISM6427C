@@ -4,23 +4,23 @@
 
 ## Dishes: TheMealDB match and review fields
 
-Match formula (`recipe-scoring`): `0.50 * nameSim + 0.20 * area + 0.15 * category + 0.15 * jaccard`. The matched meal is the best candidate checked. Labels: >= 0.75 Close match, 0.50-0.74 Similar dish, < 0.50 No home recipe yet. Basil should re-score these by hand.
+Match formula (`recipe-scoring`): `0.50 * nameSim + 0.20 * area + 0.15 * category + 0.15 * jaccard`. The matched meal is the best candidate checked. Labels: >= 0.75 Close match, 0.50-0.74 Similar dish, < 0.50 No home recipe yet. Re-scored by Basil with `matchScore()` against live lookups on 2026-12-14.
 
 | Restaurant | Dish (rank) | idMeal | strMeal | Match | Label | Verified by fetch? |
 |---|---|---|---|---|---|---|
-| Versailles | Ropa Vieja (1) | null | best candidate Braised Beef Chilli 52826, not used | 0.16 | No home recipe yet | Sources from search results only |
-| Versailles | Croquetas (2) | null | best candidate Ham croquetas 53179, not used | 0.29 | No home recipe yet | Search results only |
-| Coyo Taco | Birria Tacos (1) | null | best candidate Braised Beef Chilli 52826, not used | 0.36 | No home recipe yet | Search results only |
-| Coyo Taco | Baja Fish Tacos (2) | 52819 | Cajun spiced fish tacos | 0.57 | Similar dish | Search results only; lookup confirmed |
+| Versailles | Ropa Vieja (1) | null | best candidate Braised Beef Chilli 52826, not used | 0.17 | No home recipe yet | Sources from search results only |
+| Versailles | Croquetas (2) | null | best candidate Ham croquetas 53179, not used | 0.28 | No home recipe yet | Search results only |
+| Coyo Taco | Birria Tacos (1) | null | best candidate Braised Beef Chilli 52826, not used | 0.37 | No home recipe yet | Search results only |
+| Coyo Taco | Baja Fish Tacos (2) | 52819 | Cajun spiced fish tacos | 0.58 | Similar dish | Search results only; lookup confirmed |
 | Casa Juancho | Paella Marinera (1) | 53151 | Paella | 0.61 | Similar dish | Search results only; lookup confirmed |
-| Casa Juancho | Gambas al Ajillo (2) | 53144 | Gambas al ajillo | 0.87 | Close match | Search results only; lookup confirmed |
+| Casa Juancho | Gambas al Ajillo (2) | 53144 | Gambas al ajillo | 0.89 | Close match | Search results only; lookup confirmed |
 | Ariete | Pastrami-Style Wagyu Short Rib (1) | null | none | 0.16 | No home recipe yet | Search results only |
 | Ariete | Wood-Grilled Oysters with Bone Marrow Butter (2) | null | none | 0.15 | No home recipe yet | Search results only |
 | Jerk Machine | Jerk Chicken (1) | 52937 | Jerk chicken with rice & peas | 0.62 | Similar dish | Search results only; fixture confirmed |
-| Jerk Machine | Oxtail (2) | 52943 | Oxtail with broad beans | 0.53 | Similar dish | Search results only; lookup confirmed |
+| Jerk Machine | Oxtail (2) | 52943 | Oxtail with broad beans | 0.56 | Similar dish | Search results only; lookup confirmed |
 | Fiwe | Jerk Chicken (1) | null | best candidate 52937, not used | 0.42 | No home recipe yet | Search results only |
-| Fiwe | Oxtail (2) | null | best candidate 52943, not used | 0.33 | No home recipe yet | Search results only |
-| Fiwe | Goat Curry (3) | 53354 | Jamaican Curry Goat | 0.50 (borderline) | Similar dish | Search results only; lookup confirmed |
+| Fiwe | Oxtail (2) | null | best candidate 52943, not used | 0.36 | No home recipe yet | Search results only |
+| Fiwe | Goat Curry (3) | 53354 | Jamaican Curry Goat | 0.52 | Similar dish | Search results only; lookup confirmed |
 
 Dish descriptions (own words, for the UI copy, not in JSON):
 - Ropa Vieja: shredded beef braised in a tomato and wine sauce.
@@ -50,4 +50,4 @@ Dish descriptions (own words, for the UI copy, not in JSON):
 - No lat/lng: no source with coordinates was reached. `validate-restaurants.mjs` requires `lat` and `lng`, so the file fails that check until those are either sourced or made optional.
 - Haitian: no restaurant added. Chez Le Bebe, Chef Creole and Naomi's Garden were seen in search results only, unfetched.
 - Caribbean (Fiwe): by the §1.4 rule, area is null, so the area term scores 0 and the two strongest dishes fall below 0.5. Decide whether dish-level area is allowed (Basil).
-- Goat Curry (Fiwe) at 0.50 is right on the threshold. It is sensitive to the keyIngredients choice.
+- Goat Curry (Fiwe) re-scored at 0.52 (name overlap 2 of 3 tokens), so it is no longer on the threshold.
