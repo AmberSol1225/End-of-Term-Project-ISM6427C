@@ -1,7 +1,7 @@
 // public/js/console/agents.js — Agents page (Wren §11.1). Only runs after the gate passed.
 import { api } from "./api.js";
 import { clear, focusHeading, h, loadingBlock, plural, setTitle } from "./dom.js";
-import { button, handleGate, inlineError, loadError } from "./errors.js";
+import { button, handleGate, loadError } from "./errors.js";
 import { state } from "./state.js";
 
 const SLUG = /^[a-z0-9-]{1,64}$/;

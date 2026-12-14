@@ -1,7 +1,7 @@
 // public/js/console/proposals.js — proposals list (status filter) and the full-page review with Approve and Reject
 // (Wren §11.3 to §11.6). The diff is rendered from DOM nodes with textContent only. +/- markers are text, not colour.
 
-import { ApiError, api } from "./api.js";
+import { api } from "./api.js";
 import { announce, clear, externalLink, focusHeading, h, loadingBlock, plural, setTitle, sr, timeEl, MINUS } from "./dom.js";
 import { button, handleGate, inlineError, loadError } from "./errors.js";
 import { parseUnifiedDiff, shortSha } from "./pure.js";
