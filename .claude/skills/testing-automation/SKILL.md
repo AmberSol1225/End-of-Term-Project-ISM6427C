@@ -1,6 +1,6 @@
 ---
 name: testing-automation
-description: How this project is tested (Vitest units, recorded TheMealDB fixtures, mocked Claude and GitHub, Playwright on phone viewports and offline, axe accessibility, Lighthouse CI, the real-device checklist) and the must-pass security cases. Use when writing code that needs tests, writing or fixing tests, or deciding whether something is done.
+description: How this project is tested (Vitest units, recorded TheMealDB fixtures, mocked Claude, GitHub and Supabase, Playwright on phone viewports and offline, axe accessibility, Lighthouse CI, the real-device checklist) and the must-pass security cases. Use when writing code that needs tests, writing or fixing tests, or deciding whether something is done.
 ---
 
 # Testing (owner: qa-engineer; every builder writes tests for their own code)
@@ -18,7 +18,7 @@ tests/
 ```
 
 ## Rules
-- **No real network in tests.** Mock `fetch` for TheMealDB and GitHub; `vi.mock("@anthropic-ai/sdk")` for Claude. No test may write to the real repo or spend Claude tokens.
+- **No real network in tests.** Mock `fetch` for TheMealDB, GitHub and Supabase (JWKS and `/rest/v1/profiles`; sign tokens with a throw-away key generated in the test, see `knowledge/supabase-auth-engineer/examples/`; Playwright stubs `/api/config`, `/api/me` and the supabase-js session, never the real Supabase); `vi.mock("@anthropic-ai/sdk")` for Claude. No test may write to the real repo or spend Claude tokens.
 - Blobs: use an in-memory fake store implementing `get/getWithMetadata/setJSON/delete/list` with `onlyIfMatch`/`onlyIfNew` semantics.
 - Every bug fix starts with a failing test.
 - Playwright: run with `--trace off` (turn traces on only to debug one test); headless Chromium; mobile emulation by device name.
@@ -26,7 +26,7 @@ tests/
 ## Must-pass cases
 - **Recipe:** ingredient pairing skips empty slots and keeps blank measures; `meals:null` → "No home recipe yet"; completeness and match thresholds; attribution present.
 - **PWA:** manifest has the required members and 192/512 icons; SW registers; offline home + saved recipe render; console routes never in `caches`; old caches deleted after a version bump; iOS help sheet shown on an iOS UA when not standalone.
-- **Security (fail closed):** no/bad/expired session → 401; foreign Origin → 403; every path in `proposal-guardrails`' required tests rejected; the secret scan rejects keys; double approve → one commit; `baseSha` mismatch → stale; a background job retried while running → no-op; login lockout → 429; approvals/day cap; built `public/**` contains no secrets or system prompts.
+- **Security (fail closed):** no/garbage/expired/wrong-issuer/wrong-audience token → 401 (`auth_required` / `auth_invalid`); signed in without a profile → 403 `no_profile`; role `user` → 403 `forbidden_role` on every console route; Supabase down or slow → 503 `auth_unavailable`; a role in `user_metadata`/`app_metadata` changes nothing; foreign Origin → 403; every path in `proposal-guardrails`' required tests rejected; the secret scan rejects keys; double approve → one commit; `baseSha` mismatch → stale; a background job retried while running → no-op; approvals/day cap; no `sb_secret_`/`service_role` value anywhere in the repo or build output; built `public/**` contains no secrets or system prompts.
 - **Accessibility:** axe (`wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa`) has zero violations on Restaurants, Restaurant, Recipe, Saved, Login and Console chat.
 
 ## Definition of done (for any task)

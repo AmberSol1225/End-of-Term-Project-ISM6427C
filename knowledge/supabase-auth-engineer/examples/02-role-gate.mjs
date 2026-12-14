@@ -1,18 +1,21 @@
 // The role gate every console function calls first (requireRole in netlify/lib/auth.ts).
-// Token verification is example 01. The profile lookup is a fake that stands in for
-// "SELECT id, role FROM public.profiles WHERE id = <sub>" run with the user's own token under RLS.
+// Token verification is example 01. The profile lookup is plain fetch to a fake PostgREST that
+// returns only the caller's own row (what RLS does for real; proven in example 03).
 import assert from "node:assert/strict";
 import { startFakeSupabase } from "./lib/fake-supabase.mjs";
 import { createVerifier } from "./lib/verify-token.mjs";
 import { requireRole, decideRole, CONSOLE_ROLES } from "./lib/role-gate.mjs";
+import { createProfileFetcher } from "./lib/profile-fetch.mjs";
 
 const sb = await startFakeSupabase();
 const verify = createVerifier({ supabaseUrl: sb.url });
 const SUB = "11111111-1111-4111-8111-111111111111";
-const db = new Map([[SUB, { id: SUB, role: "super_admin" }]]);          // the profiles table, as RLS would show it
-const seen = [];                                                        // what the fake DB was asked
-const fetchProfile = async (token, sub) => { seen.push({ token, sub }); return db.get(sub) ?? null; };
-const deps = { verify, fetchProfile, timeoutMs: 200 };
+const db = sb.state.profiles;                                           // the profiles table, as RLS would show it
+db.set(SUB, { id: SUB, role: "super_admin" });
+const realFetch = createProfileFetcher({ supabaseUrl: sb.url, publishableKey: sb.publishableKey, timeoutMs: 300 });
+const seen = [];                                                        // what the lookup was asked
+const fetchProfile = async (token, sub) => { seen.push({ token, sub }); return realFetch(token, sub); };
+const deps = { verify, fetchProfile, timeoutMs: 400 };
 const req = (auth) => new Request("https://app.example/api/agents", { headers: auth ? { authorization: auth } : {} });
 
 let n = 0, failed = 0;
@@ -47,6 +50,28 @@ db.set(SUB, { id: SUB, role: "user" });
 await check("user_metadata.role = super_admin, profile says user", await bearer({ user_metadata: { role: "super_admin" } }), "403 forbidden_role");
 await check("app_metadata.role = super_admin, profile says user", await bearer({ app_metadata: { role: "super_admin", provider: "email" } }), "403 forbidden_role");
 await check("top-level role claim = super_admin", await bearer({ role: "super_admin" }), "401 auth_invalid");
+
+// What goes over the wire to Supabase REST: the publishable key and the user's own token.
+{
+  db.set(SUB, { id: SUB, role: "super_admin" });
+  const token = await sb.mint();
+  await requireRole(req("Bearer " + token), CONSOLE_ROLES, deps);
+  const w = sb.state.lastRest;
+  assert.equal(w.apikey, sb.publishableKey);
+  assert.equal(w.authorization, "Bearer " + token);
+  assert.ok(w.url.startsWith(`/rest/v1/profiles?select=id,role&id=eq.${SUB}`));
+  assert.ok(!/service_role|sb_secret_/.test(JSON.stringify(w)));
+  console.log("pass  profiles lookup sends apikey = publishable key and Authorization = the user's token");
+  n++;
+}
+// Fail closed when Supabase REST misbehaves (ADR 0010: any Supabase error is 503).
+for (const mode of ["500", "401"]) {
+  sb.state.restMode = mode;
+  await check(`Supabase REST answers HTTP ${mode}`, await bearer(), "503 auth_unavailable");
+}
+sb.state.restMode = "ok";
+await check("Supabase REST unreachable", await bearer(), "503 auth_unavailable", { d: { ...deps, fetchProfile: createProfileFetcher({ supabaseUrl: "http://127.0.0.1:9", publishableKey: sb.publishableKey, timeoutMs: 300 }) } });
+try { createProfileFetcher({ supabaseUrl: sb.url, publishableKey: "sb_secret_FAKE" }); assert.fail("a secret key must be refused"); } catch (e) { assert.match(e.message, /publishable/); console.log("pass  the lookup refuses to be built with a secret key"); n++; }
 
 // Fail closed when the database misbehaves.
 db.set(SUB, { id: SUB, role: "super_admin" });

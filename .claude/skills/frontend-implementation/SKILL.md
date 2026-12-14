@@ -29,8 +29,9 @@ public/
 - Images: `width`/`height` or `aspect-ratio`, `loading="lazy"`, `decoding="async"`, `/medium` in lists.
 
 ## Agent Console client
-- Login form → `POST /api/login` (`credentials: "same-origin"`).
-- Chat: `fetch` with POST to `/api/agents/:slug/chat`; read `response.body` with a `TextDecoder` and parse `data:` lines (EventSource can't POST). On `{done:true}` update the live region; on `truncated` show a "Continue" button.
+- Sign-in is Supabase Auth in the browser (`supabase-auth` skill): load `/vendor/supabase.js`, read `GET /api/config`, create the client with `flowType: "pkce"`. There is no `/api/login` and no cookie. Role and email come from `GET /api/me`; the browser never queries Supabase tables.
+- One helper, `authFetch(path, init)`, adds `Authorization: Bearer <access_token>` (from `supabase.auth.getSession()` on the client; never log or display it), sets `content-type: application/json` on POST, and on 401 signs out and shows the sign-in page; on 403 shows "Your account can't use the console". Chat uses `authFetch` with POST (EventSource can't send headers).
+- Chat: `authFetch` with POST to `/api/agents/:slug/chat`; read `response.body` with a `TextDecoder` and parse `data:` lines (EventSource can't POST). On `{done:true}` update the live region; on `truncated` show a "Continue" button.
 - Jobs: start → poll `/api/jobs/:id` every 2 s, backing off to 5 s; show progress lines.
 - Proposal card: summary, file list, and a diff (current file from `read_repo_file` vs proposed), with +/− markers and colour. Approve needs a confirmation dialog, then shows "Committed: [commit link], deploying…".
 

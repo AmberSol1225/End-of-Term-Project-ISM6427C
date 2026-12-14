@@ -5,7 +5,8 @@ import { createServer } from "node:http";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
 
 export async function startFakeSupabase() {
-  const state = { keys: [], hits: 0 };
+  const state = { keys: [], hits: 0, profiles: new Map(), restMode: "ok", lastRest: null };
+  const PUBLISHABLE_KEY = "sb_publishable_FAKE_for_tests_only";
   async function addKey(kid) {
     const { publicKey, privateKey } = await generateKeyPair("ES256", { extractable: true });
     const jwk = { ...(await exportJWK(publicKey)), kid, alg: "ES256", use: "sig", key_ops: ["verify"] };
@@ -18,6 +19,18 @@ export async function startFakeSupabase() {
       state.hits++;
       res.setHeader("content-type", "application/json");
       res.end(JSON.stringify({ keys: state.keys.map((k) => k.jwk) }));
+    } else if (req.url.startsWith("/rest/v1/profiles")) {
+      // A stand-in for PostgREST + RLS: rows are filtered to the caller's own id (the token's sub),
+      // whatever the query asks for. The fake does not verify the token; example 01 does that.
+      state.lastRest = { url: req.url, apikey: req.headers.apikey, authorization: req.headers.authorization };
+      res.setHeader("content-type", "application/json");
+      if (state.restMode === "500") { res.statusCode = 500; return res.end('{"message":"boom"}'); }
+      if (state.restMode === "401" || req.headers.apikey !== PUBLISHABLE_KEY || !/^Bearer /.test(req.headers.authorization ?? "")) { res.statusCode = 401; return res.end('{"message":"JWT invalid"}'); }
+      let sub = null;
+      try { sub = JSON.parse(Buffer.from(req.headers.authorization.split(" ")[1].split(".")[1], "base64url").toString()).sub; } catch {}
+      const wanted = new URL(req.url, "http://x").searchParams.get("id")?.replace(/^eq\./, "");
+      const rows = [...state.profiles.values()].filter((r) => r.id === sub && (!wanted || r.id === wanted));   // RLS: own row only
+      res.end(JSON.stringify(rows));
     } else { res.statusCode = 404; res.end("{}"); }
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -33,5 +46,5 @@ export async function startFakeSupabase() {
     for (const k of Object.keys(claims)) if (claims[k] === undefined) delete claims[k];   // lets a test drop a claim
     return new SignJWT(claims).setProtectedHeader({ alg, kid, typ: "JWT" }).sign(privateKey);
   }
-  return { url, state, addKey, mint, close: () => new Promise((r) => server.close(r)) };
+  return { url, state, publishableKey: PUBLISHABLE_KEY, addKey, mint, close: () => new Promise((r) => server.close(r)) };
 }

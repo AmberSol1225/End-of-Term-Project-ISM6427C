@@ -12,8 +12,9 @@ Decisions: D3 (Free plan, no env-var scopes) and D4 (fine-grained PAT) in `docs/
 |---|---|---|
 | `ANTHROPIC_API_KEY` | Netlify env var (secret) | agent chat/job functions |
 | `GITHUB_TOKEN` (fine-grained PAT) | Netlify env var (secret) | GitHub read tools, approve function |
-| `CONSOLE_PASSWORD_HASH`, `SESSION_SECRET`, `INTERNAL_SECRET` | Netlify env var (secret) | auth helpers |
+| `INTERNAL_SECRET` | Netlify env var (secret) | background-job trigger |
 | `MEALDB_API_KEY` | Netlify env var | meal functions |
+**Supabase (ADR 0009): only two values, both public by design.** `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`) are Netlify env vars served by `GET /api/config`. They are not secrets, but they are the *only* Supabase values the project has. **Never create or store** a Supabase secret key (`sb_secret_...`) or the legacy `service_role` / `anon` JWT keys: not in Netlify, code, docs, tests, fixtures, logs or the browser. A secret key bypasses Row Level Security, so with one a bug anywhere could rewrite roles. The Google OAuth client secret lives only in the Supabase Dashboard. Removed: `CONSOLE_PASSWORD_HASH`, `SESSION_SECRET`.
 **Nowhere else:** not in the repo, `netlify.toml`, agent files, skills, `public/**`, `agents.json`, Blobs, logs or error messages.
 
 ## Free plan (D3) caveat
@@ -26,12 +27,13 @@ Without env-var scopes, secrets are also present during builds. Build scripts (`
 - Experts in Claude Code cannot spawn agents (`disallowedTools: Agent`).
 
 ## Browser hardening
-- CSP: `default-src 'self'; img-src 'self' https://www.themealdb.com data:; frame-src https://www.youtube-nocookie.com; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`. No inline scripts; no third-party scripts or analytics.
-- The service worker never caches console or auth routes.
+- CSP: `default-src 'self'; img-src 'self' https://www.themealdb.com data:; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://<project-ref>.supabase.co; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`. No inline scripts; no third-party scripts or analytics.
+- The service worker never caches console or auth routes, or anything from `*.supabase.co`.
+- supabase-js stores the session in localStorage, so script on our origin can act as the signed-in person. Keep `script-src 'self'`, no inline script, and review every `public/**/*.js` proposal diff as code (`supabase-auth`, section Sessions).
 - `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff`.
 
 ## Logging
-Log request id, route, status and duration. **Never** log headers, cookies, request bodies of auth or proposals, or env values. Redact `Authorization`.
+Log request id, route, status and duration. **Never** log headers, cookies, access or refresh tokens, request bodies of auth or proposals, or env values. Redact `Authorization`. Log the user id and the `auth_*` code, nothing else about the token.
 
 ## If a secret leaks
 1. Revoke and rotate it immediately (GitHub token settings / Claude Console / regenerate the session secret, which logs everyone out).
@@ -39,4 +41,4 @@ Log request id, route, status and duration. **Never** log headers, cookies, requ
 3. Remove it from git history if committed, and tell the human lead.
 
 ## CI check
-CI greps `public/**`, `agents.json` and build output for `sk-ant-`, `github_pat_` and the env var names' values (see `ci-github-actions`).
+CI greps `public/**`, `agents.json` and build output (and the whole repo) for `sk-ant-`, `sb_secret_`, a `service_role` JWT (a token whose payload has `"role":"service_role"`), `github_pat_` and the env var names' values (see `ci-github-actions`).

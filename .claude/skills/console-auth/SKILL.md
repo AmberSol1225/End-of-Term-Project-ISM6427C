@@ -1,9 +1,14 @@
 ---
 name: console-auth
-description: The Agent Console's own password gate (scrypt hash in an env var, signed __Host- session cookie in Blobs, CSRF/Origin checks, login lockout), required because the project is on the Netlify Free plan. Use when building or testing login, logout, session checks or any protected console endpoint or page.
+description: SUPERSEDED by supabase-auth and supabase-rls-and-roles (ADR 0009, decision D5); read those instead. The old Agent Console password gate (scrypt hash in an env var, signed __Host- session cookie in Blobs, CSRF/Origin checks, login lockout), required because the project is on the Netlify Free plan. Use when building or testing login, logout, session checks or any protected console endpoint or page.
 ---
 
 # Console auth
+
+> **SUPERSEDED (2026-12-14, ADR 0009, decision D5).** The console no longer has its own password, `__Host-` cookie, `sessions` Blobs store or login lockout. Sign-in is Supabase Auth, and every console function runs `requireRole(req, CONSOLE_ROLES)`. Use **`supabase-auth`** (client flows, keys, Google, reset, redirect URLs) and **`supabase-rls-and-roles`** (profiles table, RLS, the server-side gate). Do not build anything below; it stays as history and for what still carries over:
+> - **Carries over:** on every POST require `Content-Type: application/json` and a same-origin `Origin` (defence in depth, even though a Bearer header is not sent automatically by the browser); generic error text that never says which part of a sign-in failed; rate limits on expensive routes; fail closed.
+> - **Replaced:** `CONSOLE_PASSWORD_HASH`, `SESSION_SECRET`, `POST /api/login`, `POST /api/logout`, `requireSession`, the cookie and the `sessions` store.
+
 
 **Decision D3: Netlify Free plan.** Built-in password protection is not available (Pro only) and would lock the public app anyway, so the console has its own gate. Background: `docs/04-agent-console-and-security.md` §4.7.
 

@@ -35,7 +35,7 @@ Column privileges (`revoke update (role) ...`) exist, but the page says "all ope
 - `handle_new_user()` (`security definer`, `search_path=''`, EXECUTE revoked) inserts the literal role `'user'`, never from metadata.
 - `profiles_guard()` BEFORE INSERT/UPDATE trigger: the API roles (`anon`, `authenticated`, `service_role`) cannot insert a non-`user` role or change `role`/`id`, even if a grant or policy is added by mistake later.
 - Roles change only when the project owner runs `update public.profiles set role = ...` in the SQL editor, by user id. That the SQL editor runs as `postgres` (not one of the three API roles) is **unverified** here; the trigger's role list assumes it.
-- The server reads the row with the user's token and a publishable-key client, so RLS returns at most that user's row (doc 02).
+- The server reads the row with plain fetch: publishable key in `apikey`, the user's token in `Authorization`, so RLS returns at most that user's row (doc 02). The browser never reads tables; it asks `GET /api/me`.
 
 ## Unverified
 - That the lead's project is on Postgres with these default grants (depends on creation date and the "Automatically expose new tables" Data API setting; the page says defaults differ). The SQL starts with `revoke all`, so it is safe either way.

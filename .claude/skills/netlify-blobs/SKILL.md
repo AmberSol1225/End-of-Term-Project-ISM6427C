@@ -1,6 +1,6 @@
 ---
 name: netlify-blobs
-description: Using Netlify Blobs as this project's only database (jobs, proposals, sessions, counters, cache) with the right consistency and conditional writes. Use when reading or writing any stored state from a Netlify Function.
+description: Using Netlify Blobs as this project's only database (jobs, proposals, counters, cache) with the right consistency and conditional writes. Use when reading or writing any stored state from a Netlify Function.
 ---
 
 # Netlify Blobs
@@ -21,7 +21,7 @@ for await (const page of jobs.list({ paginate: true })) { /* page.blobs */ }
 
 ## Consistency
 - Default is **eventual**: new keys are visible immediately, but **updates and deletes can take up to 60 s** to reach every edge.
-- Use **`consistency: "strong"`** for job status, proposals, sessions and counters. Eventual is fine for `meal-cache`.
+- Use **`consistency: "strong"`** for job status, proposals and counters. Eventual is fine for `meal-cache`.
 - Last write wins, so use `onlyIfMatch` for any state transition (`pending → approving → committed`) and `onlyIfNew` for creation.
 
 ## Stores
@@ -29,12 +29,13 @@ for await (const page of jobs.list({ paginate: true })) { /* page.blobs */ }
 |---|---|---|
 | `agent-jobs` | jobId | status, agent, progress[], checkpoint, result, proposalId |
 | `proposals` | proposalId | agent, summary, files[{path, content, baseSha}], status, commitSha, timestamps |
-| `sessions` | sessionId | createdAt, expiresAt (console login) |
-| `counters` | `login:{ip}:{hour}`, `tokens:{day}`, `approvals:{day}` | numbers |
+| `counters` | `tokens:{day}`, `approvals:{day}` | numbers |
 | `meal-cache` | `lookup:{idMeal}` | normalised meal (optional) |
 
 ## Limits
 Store name ≤ 64 bytes; key ≤ 600 bytes, not starting with `/`; object ≤ 5 GB; metadata ≤ 2 KB.
+
+No `sessions` store and no `login:*` counters: sign-in is Supabase Auth (ADR 0009), and Supabase rate-limits its own auth endpoints.
 
 ## Never store
 Passwords, API keys, tokens or raw IP addresses beyond a counter's hour bucket. Blobs are encrypted at rest, but keep secrets only in env vars.

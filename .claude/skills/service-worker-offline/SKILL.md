@@ -16,7 +16,7 @@ Background: `docs/02-pwa-installability.md` §2.3. File: `public/sw.js`, served 
 | `saved` | Recipes the user saved: `/api/meal/:id` JSON + `/medium` image | cache-only until the user removes them |
 
 ## Never cache (network-only, no fallback)
-`/api/agents/*`, `/api/jobs/*`, `/api/proposals/*`, `/api/login`, `/api/logout`, every non-GET request, and any response with `Cache-Control: no-store`. The console must never be readable from cache.
+`/api/agents/*`, `/api/jobs/*`, `/api/proposals/*`, `/api/me`, `/api/config`, any request to `*.supabase.co`, the auth callback and reset-password pages, every non-GET request, any request with an `Authorization` header, and any response with `Cache-Control: no-store`. The console must never be readable from cache.
 
 ## Lifecycle
 - `install`: pre-cache the shell; **do not** call `skipWaiting()` automatically.
