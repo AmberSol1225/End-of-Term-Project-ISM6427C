@@ -70,11 +70,29 @@ create trigger profiles_guard
 -- Existing users from before this file ran (safe to repeat):
 --   insert into public.profiles (id) select id from auth.users on conflict (id) do nothing;
 --
--- Make a person super_admin (project owner only, in the SQL editor). Use the id, not the email,
--- and check the email is confirmed first:
---   select u.id, u.email, u.email_confirmed_at, p.role
---     from auth.users u join public.profiles p on p.id = u.id order by u.created_at;
---   update public.profiles set role = 'super_admin' where id = '00000000-0000-0000-0000-000000000000';
+-- Make a person super_admin (project owner only, in the SQL editor). The step-by-step version for
+-- the lead, with what each result means, is docs/security-supabase-auth.md section 3.4; use that.
+-- Change only the email between the quotes and keep the quotes. It promotes only if the address
+-- is confirmed and exactly one account has it, and it shows the row it changed (no rows = nothing
+-- changed: wrong or placeholder email, unconfirmed, no profile row, or two accounts share it).
+--   with target as (select 'you@example.com'::text as email),
+--   matches as (select u.id, u.email, u.email_confirmed_at from auth.users u, target t
+--               where lower(u.email) = lower(t.email))
+--   update public.profiles p set role = 'super_admin'
+--     from matches m
+--    where p.id = m.id and m.email_confirmed_at is not null and (select count(*) from matches) = 1
+--   returning p.id, m.email, p.role;
+--
+-- By id instead: REPLACE the placeholder with the real id from the lookup in section 3.4 (left as
+-- is, it fails with "invalid input syntax for type uuid" and changes nothing):
+--   update public.profiles p set role = 'super_admin' from auth.users u
+--    where p.id = u.id and u.id = '00000000-0000-0000-0000-000000000000'
+--      and u.email_confirmed_at is not null
+--   returning p.id, u.email, p.role;
 --
 -- Demote (takes effect on the person's next request, because functions read the role every time):
---   update public.profiles set role = 'user' where id = '00000000-0000-0000-0000-000000000000';
+--   same as above with set role = 'user' (the email form needs no email_confirmed_at check).
+--
+-- Who has a role (run after every change; expect only the people you meant):
+--   select p.id, u.email, p.role from public.profiles p join auth.users u on u.id = p.id
+--    where p.role <> 'user' order by p.role, u.email;
