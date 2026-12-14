@@ -74,10 +74,14 @@ Detect "already installed": `matchMedia('(display-mode: standalone)').matches ||
 - `/api/agents/*` (agent list, chat, job creation)
 - `GET /api/jobs/*` (job status: private, and changes every few seconds)
 - `GET /api/proposals/*` and every `/api/proposals/*/approve` or `/reject`
-- `/api/login`, `/api/logout`
+- `GET /api/me` and `GET /api/config` (session role and Supabase settings; sign-in is Supabase Auth, ADR 0009/0010, so `/api/login` and `/api/logout` no longer exist)
+- any request to `*.supabase.co`: the service worker must not intercept these at all (no `respondWith`; let the browser pass them straight through)
+- the auth pages and callbacks, `/auth/*`
 - `/api/agent-job-run` (internal background route, ADR 0006; the browser never calls it)
 - `/console` and `/console/*` pages
 - every non-`GET` request, and any response with `Cache-Control: no-store` or `private`, or with a `Set-Cookie` header
+
+Unverified: "Continue with Google" inside an installed iOS home-screen app needs a real-device test. The PKCE sign-in must finish in the same browser context that started it, and the redirect may open in Safari instead of the standalone app.
 
 The worked example `knowledge/mobile-pwa-expert/examples/site/sw.js` still answers any unlisted same-origin `GET` from the cache when there is a hit (`caches.match` for everything not on its deny list). Production `public/sw.js` must follow this section instead.
 
