@@ -14,8 +14,8 @@ We will name each function file after the resource in its route, in kebab-case, 
 | `restaurants.mts` | `GET /api/restaurants`, `GET /api/restaurants/:slug` |
 | `meal.mts` | `GET /api/meal/:id` |
 | `search.mts` | `GET /api/search?q=` |
-| `login.mts` | `POST /api/login` |
-| `logout.mts` | `POST /api/logout` |
+| `config.mts` | `GET /api/config` (ADR 0010) |
+| `me.mts` | `GET /api/me` (ADR 0010) |
 | `agents.mts` | `GET /api/agents` |
 | `agent-chat.mts` | `POST /api/agents/:slug/chat` |
 | `agent-jobs.mts` | `POST /api/agents/:slug/jobs` |
@@ -26,4 +26,4 @@ We will name each function file after the resource in its route, in kebab-case, 
 | `proposal-reject.mts` | `POST /api/proposals/:id/reject` |
 
 ## Consequences
-The docs and the skills agree, so no skill needs renaming. Approve and reject are separate files, so the function that holds `GITHUB_TOKEN` stays small and is easy to review. A new route means a new row here and in `docs/03` §3.5. The old names in `docs/03` §3.1 and `docs/04` §4.5 have been replaced. The proposed `GET /api/recipes` (example ADR 0005, which lives only in `knowledge/`) would become `recipes.mts` if accepted. Renaming a function later changes its log name, so treat renames as a contract change.
+The docs and the skills agree, so no skill needs renaming. Approve and reject are separate files, so the function that holds `GITHUB_TOKEN` stays small and is easy to review. A new route means a new row here and in `docs/03` §3.5. The old names in `docs/03` §3.1 and `docs/04` §4.5 have been replaced. The proposed `GET /api/recipes` (example ADR 0005, which lives only in `knowledge/`) would become `recipes.mts` if accepted. Renaming a function later changes its log name, so treat renames as a contract change. On 2026-12-14 `login.mts` and `logout.mts` were removed and `config.mts` and `me.mts` added, following ADRs 0009 and 0010.

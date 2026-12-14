@@ -8,7 +8,7 @@
 1. **The Claude API is called only from Netlify Functions.** `ANTHROPIC_API_KEY` lives in a Netlify environment variable and never appears in HTML, JS bundles, `agents.json`, logs or Blobs.
 2. **Agents can only propose; a human commits.** No agent tool can write to GitHub. Only `proposal-approve` writes, and only after a logged-in human clicks Approve on a specific proposal id.
 3. **Every safety check runs on the server, in code.** Prompts ("please don't edit X") are not security. The path allow-list, size limits and secret scan run in the approve function no matter what the model said.
-4. **Least privilege everywhere:** a GitHub token for one repo with one permission, a password-gated console, rate limits, and a daily spend cap.
+4. **Least privilege everywhere:** a GitHub token for one repo with one permission, a console open only to the `admin`/`super_admin` roles (Supabase Auth, decision D5, §4.7), rate limits, and a daily spend cap.
 
 ## 4.2 Listing the agents
 
@@ -38,9 +38,9 @@ You are the PWA engineer for SoFlo Plates. ...
 
 ## 4.3 Chatting with an agent (Claude Messages API)
 
-The `agent-chat` function (`POST /api/agents/:slug/chat`, session required):
+The `agent-chat` function (`POST /api/agents/:slug/chat`, console role required):
 
-1. Validate the session cookie, the Origin header and the rate limit; check the daily token budget.
+1. Run `requireRole(req, CONSOLE_ROLES)` (verified Supabase token + role read from `profiles`, §4.7), then the Origin header and the rate limit; check the daily token budget.
 2. Load the agent's system prompt from the bundled `.claude/agents/{slug}.md`. The slug must match `^[a-z0-9-]+$` and an existing file. Never build a path from raw user input.
 3. Call Claude with the official TypeScript SDK (`@anthropic-ai/sdk`) and **stream** the reply back to the browser as Server-Sent Events.
 
@@ -107,7 +107,7 @@ Define `propose_changes` with `strict: true` and `additionalProperties: false`, 
 
 **Job flow:**
 
-1. Browser → `POST /api/agents/:slug/jobs` (normal function, session required). It writes `agent-jobs/{jobId}` = `{status:"queued", input, agent}` to Blobs (strong consistency), then calls the background function with **only** `{jobId}` plus an internal HMAC header (`INTERNAL_SECRET`). That keeps it far below 256 KB and stops outsiders from invoking the background function directly. It returns `{jobId}`.
+1. Browser → `POST /api/agents/:slug/jobs` (normal function, console role required). It writes `agent-jobs/{jobId}` = `{status:"queued", input, agent}` to Blobs (strong consistency), then calls the background function with **only** `{jobId}` plus an internal HMAC header (`INTERNAL_SECRET`). That keeps it far below 256 KB and stops outsiders from invoking the background function directly. It returns `{jobId}`.
 2. Background function `agent-job-run` (`POST /api/agent-job-run`, `netlify/functions/agent-job-run.mts`; ADR 0006): verifies the HMAC, loads the job, and **exits if the status is not `queued`** (makes Netlify's automatic retries idempotent). It sets `running` and runs the tool loop. Each Claude call uses `stream(...).finalMessage()` internally. After each step it appends a short progress line (`"Read public/sw.js"`, `"Drafted 2 file changes"`) with `setJSON(..., { onlyIfMatch: etag })`.
 3. **Own deadline at about 13 minutes:** if it is reached, save the conversation so far as a checkpoint and set `status:"paused"`. The UI shows "Continue", which starts a new job from the checkpoint.
 4. Browser polls `GET /api/jobs/:jobId` every 2 s (back off to 5 s), with strong-consistency reads. When `done`, it shows the result and the proposal card.
@@ -115,13 +115,13 @@ Define `propose_changes` with `strict: true` and `additionalProperties: false`, 
 
 ## 4.6 Approve → commit → redeploy
 
-`POST /api/proposals/:id/approve`, session + Origin check + rate limit, then **in this order**:
+`POST /api/proposals/:id/approve`, `requireRole` (token + role re-read at the moment of approval) + Origin check + rate limit, then **in this order**:
 
 1. Load the proposal with a strong read. It must be `pending`; flip it to `approving` with `onlyIfMatch` so a double click cannot commit twice.
 2. **Re-validate every file (the server-side guardrail):**
    - Normalise the path. Reject absolute paths, `..`, backslashes, `%2e`-style encodings, empty segments, symlinks.
    - **Allow-list** (glob, deny by default): `public/**`, `data/restaurants.json`, `docs/**`, `tests/**`.
-   - **Hard deny, even if the allow-list is widened later:** `netlify.toml`, `netlify/**` (functions, so agents cannot weaken their own guardrails), `.claude/**` (agents cannot rewrite themselves), `knowledge/**` (agents cannot rewrite the reference notes they are told to prefer over memory), `.github/**`, `package.json`, lockfiles, `scripts/**`, `.env*`, any dotfile at the root.
+   - **Hard deny, even if the allow-list is widened later:** `netlify.toml`, `netlify/**` (functions, so agents cannot weaken their own guardrails), `.claude/**` (agents cannot rewrite themselves), `knowledge/**` (agents cannot rewrite the reference notes they are told to prefer over memory), `.github/**`, `package.json`, lockfiles, `scripts/**`, `.env*`, any dotfile at the root. **Proposed additions for Supabase Auth (P1, §4.7; needs the lead, as CLAUDE.md lists the rule):** `public/sw.js`, `public/vendor/**` (vendored supabase-js, ADR 0010), and every page and script that handles sign-in, password reset or the console (proposed home: `public/auth/**`, `public/console/**`). Agent-written code there could read passwords and tokens.
    - At most 10 files per proposal and 100 KB per file; UTF-8 text only.
    - **Secret scan:** reject content matching key patterns (`sk-ant-`, `github_pat_`, `ghp_`, `-----BEGIN`, long high-entropy strings).
 3. **Conflict check:** for each file, the current blob `sha` on the branch must equal the proposal's `baseSha`. If not, mark the proposal `stale` and ask the agent to redo it.
@@ -137,15 +137,38 @@ Define `propose_changes` with `strict: true` and `additionalProperties: false`, 
 
 ## 4.7 Security checklist
 
-### Password gate
+### Console access: Supabase Auth and roles (decision D5, ADR 0009/0010)
 
-- **Decision D3: we are on the Netlify Free plan**, so this app-level gate is required, not optional.
-- Netlify's built-in **basic password protection** is site-wide and needs a **Pro** plan. It would also lock the public recipe app. So build an **app-level gate on the console only**.
-- `POST /api/login {password}`: compare with `scrypt` against `CONSOLE_PASSWORD_HASH` using a constant-time compare. On success, set the cookie `__Host-console=<sessionId>.<HMAC-SHA256(SESSION_SECRET)>` with `HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800` (8 h). Store the session in Blobs so logout can revoke it.
-- Every `/api/agents/*`, `/api/jobs/*`, `/api/proposals/*` function verifies the cookie signature, the expiry and that the session exists. If not: **401, fail closed.**
-- **CSRF:** SameSite=Strict, plus for every POST require `Origin` == the site URL (`process.env.URL`) and a JSON content type.
-- **Brute force:** Netlify `rateLimit` on the login function (e.g. 5 requests / 60 s per IP), plus a Blobs counter that locks an IP for 15 minutes after 10 failures per hour.
-- Optional extra layer: an Edge Function that gates `/console/*` HTML too (Netlify's "password-protect-a-page" prompt template shows this pattern: a shared password in an env var, a session cookie, "never fail open").
+The full design, threat model, SQL and tests are in `docs/security-supabase-auth.md`. This section is the short version. The old password gate (scrypt hash in `CONSOLE_PASSWORD_HASH`, `__Host-console` cookie signed with `SESSION_SECRET`, Blobs sessions, login lockout) is **removed**.
+
+- **Accounts:** Supabase Auth from the browser with supabase-js: email + password sign-up, sign-in, sign-out, forgot password, and "Continue with Google" (`signInWithOAuth({ provider: "google" })`). Use `flowType: "pkce"`, which must be set explicitly, and an exact-entry redirect allow-list. Use only the project URL and the **publishable** key; no secret or `service_role` key exists anywhere.
+- **Roles:** `public.profiles.role` ∈ `user` (default) | `admin` | `super_admin`. RLS lets a user read only their own row. There is no update or insert grant or policy, and a trigger blocks role changes by anyone but the project owner. The lead promotes in the Supabase SQL editor. Sign-up gives zero console power.
+- **Every console function** (`/api/agents*`, `/api/jobs/*`, `/api/proposals/*`) calls `requireRole(req, CONSOLE_ROLES)` first:
+  1. `Authorization: Bearer <jwt>` only, never a cookie, query string or body.
+  2. Verify the signature against the project JWKS (ES256/RS256 only); check `iss`, `aud = authenticated`, `exp`, `role = authenticated`, UUID `sub`, not anonymous.
+  3. Read the role from `profiles` with the user's own token under RLS, on **every** request, never cached, so a demotion works on the next request.
+  4. Allowed roles are one frozen constant, `CONSOLE_ROLES = ["super_admin", "admin"]`; console roles also need `aal = aal2` (TOTP), if the lead accepts R13.
+  5. Fail closed: no or bad token → **401**; no row or wrong role → **403**; missing config, JWKS or REST failure → **503**. No bypass flag exists.
+  6. `user_metadata`, `app_metadata`, client-sent roles and UI state are never trusted.
+- **Token storage:** console tabs use `sessionStorage` with their own `storageKey`, never `localStorage`. The refresh token never expires on its own, and Supabase session time-boxes are Pro only. JWT expiry is 900 s. The recommended RLS session check (SQL step 6) makes a signed-out token read no profile at once.
+- **CSRF with Bearer tokens:** browsers do not attach an `Authorization` header by themselves, so classic CSRF no longer applies. Keep the old checks as defence in depth on every POST: `Sec-Fetch-Site: same-origin` if present, else `Origin` == `process.env.URL`, and `content-type: application/json`. Never send CORS `Access-Control-Allow-*` headers from console functions; then a cross-origin script cannot even send the `Authorization` header (preflight fails).
+- **Brute force:** sign-in now goes from the browser straight to Supabase, so our Netlify `rateLimit` cannot cover it. Supabase limits per IP and per user (its token endpoint allows 1800 requests an hour per IP). The compensating controls are a long password-manager password and TOTP (`aal2`) for console roles. Do not call Supabase `/auth/v1/user` per request from functions: it shares the per-IP sign-in bucket, and all functions share Netlify's egress IPs.
+- **XSS is now token theft:** any same-origin script can read the Supabase session. See P1 below.
+
+### Pre-deploy conditions for the console (P1–P8, security-expert, 2026-12-14)
+
+These replace the cookie/scrypt items of `docs/security-review-2026-12-14.md` §4. "Done" for the console is blocked until each is met or the lead waives it in writing.
+
+| # | Condition | Why |
+|---|---|---|
+| **P1** | Pages and scripts that handle sign-in, reset or the console, `public/vendor/**` and `public/sw.js` are hard-denied in `pathPolicy` (with must-pass tests). **And** the console is served from an origin that agent-writable content does not share (for example a second Netlify site built from a hard-denied folder; needs an ADR by Teo and the lead's OK). Alternatively, the lead accepts in writing the residual risk that an approved `public/**` script can read a super_admin's session. | High finding: agent-written same-origin JS can act as, and now steal the tokens of, the human who approves commits to production. |
+| P2 | `requireRole` built as above, used by every console route; tests S1–S15 in `docs/security-supabase-auth.md` §5 green. | Fail-closed gate. |
+| P3 | SQL steps 1–5 run on the real Supabase project and S16 passed there; step 6 run or explicitly skipped. | Local run only so far. |
+| P4 | Supabase settings: asymmetric signing keys in use; legacy `anon`/`service_role` keys disabled; **no secret key in Netlify**; confirm email ON; anonymous sign-ins OFF; exact redirect URLs only (no `**`, no deploy previews); custom SMTP; JWT expiry 900 s; minimum password length ≥ 12. | Misconfiguration is the likeliest fail-open. |
+| P5 | `aal2` (TOTP) required for console roles (R13), or a written waiver. | Supabase login is far looser on brute force than our old 5/60 s + lockout. |
+| P6 | CSP: `connect-src 'self' https://<ref>.supabase.co` (exact origin, no wildcard) and `form-action 'self'`; a deploy smoke test checks that the CSP origin equals `SUPABASE_URL`. | Limits exfiltration and request forgery. |
+| P7 | `CONSOLE_PASSWORD_HASH` and `SESSION_SECRET` deleted from Netlify; the secret scan (pathPolicy + CI) adds `sb_secret_` and `service_role`. | Remove dead secrets and catch the new one. |
+| P8 | ADR 0007 still uses option B (the Netlify build runs no agent-writable code), and deploy previews of fork pull requests do not receive sensitive env vars (Netlify setting, **unverified**). | Secrets are visible to builds on the Free plan (D3). |
 
 ### GitHub token
 
@@ -160,15 +183,17 @@ Define `propose_changes` with `strict: true` and `additionalProperties: false`, 
 ### No secrets in the browser
 
 - `agents.json` holds name, model and description only. System prompts, keys and tokens stay server-side.
-- CSP `connect-src 'self'`, so the page can only call our own functions.
-- The service worker never caches `/api/agents/*`, `/api/jobs/*`, `/api/proposals/*`, `/api/login`, `/api/logout` or `/api/agent-job-run`, and it caches only the routes listed in doc 02 §2.3 (deny by default).
+- CSP `connect-src 'self' https://<ref>.supabase.co` (exact origin), so the page can only call our own functions and Supabase Auth.
+- The browser holds only the Supabase URL and the **publishable** key (from `/api/config`); both are public by design.
+- The service worker never caches `/api/agents/*`, `/api/jobs/*`, `/api/proposals/*`, `/api/me`, `/api/agent-job-run` or any request to the Supabase origin (`/auth/v1/*`), and it caches only the routes listed in doc 02 §2.3 (deny by default).
 - Do not put secrets in `netlify.toml`, the repo or build logs. Netlify env vars marked secret are masked in logs.
 
 ### Rate limits and spend
 
 | Endpoint | Netlify `rateLimit` (per IP) | Extra |
 |---|---|---|
-| `/api/login` | 5 / 60 s | lockout counter in Blobs |
+| Sign-in / sign-up / reset | (none of ours: browser → Supabase) | Supabase per-IP and per-user limits; TOTP for console roles |
+| `/api/me` | 30 / 60 s | `no-store` |
 | `/api/agents/:slug/chat` | 10 / 60 s | daily token budget |
 | `/api/agents/:slug/jobs` | 3 / 60 s | at most 2 running jobs at a time |
 | `/api/proposals/:id/approve` | 5 / 60 s | idempotent via `onlyIfMatch`; **at most 10 approvals (= production builds) per day** on the Free plan (D3), counted in Blobs |
@@ -180,7 +205,7 @@ Define `propose_changes` with `strict: true` and `additionalProperties: false`, 
 
 ### Audit trail
 
-Every proposal keeps `{agent, model, summary, files, decidedAt, commitSha}`. The commit message names the agent and proposal id, so `git log` shows which agent changed what and when it was approved.
+Every proposal keeps `{agent, model, summary, files, decidedAt, decidedBy, commitSha}` (`decidedBy` = Supabase user id; jobs keep `createdBy`). User ids and emails stay out of commit messages. The commit message names the agent and proposal id, so `git log` shows which agent changed what and when it was approved.
 
 ## Sources
 
@@ -198,11 +223,17 @@ Read in full (2026-12-14):
   - Effort: https://platform.claude.com/docs/en/build-with-claude/effort
   - Refusals and fallback: https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback
 
+Supabase Auth (read 2026-12-14 from the docs source `raw.githubusercontent.com/supabase/supabase/master/apps/docs/content/`; canonical pages):
+- API keys: https://supabase.com/docs/guides/getting-started/api-keys
+- JWTs, JWT claims, signing keys: https://supabase.com/docs/guides/auth/jwts , https://supabase.com/docs/guides/auth/jwt-fields , https://supabase.com/docs/guides/auth/signing-keys
+- Sessions, PKCE flow, redirect URLs, rate limits: https://supabase.com/docs/guides/auth/sessions , https://supabase.com/docs/guides/auth/sessions/pkce-flow , https://supabase.com/docs/guides/auth/redirect-urls , https://supabase.com/docs/guides/auth/rate-limits
+- Row Level Security, managing user data: https://supabase.com/docs/guides/database/postgres/row-level-security , https://supabase.com/docs/guides/auth/managing-user-data
+- Google sign-in, TOTP MFA, production checklist: https://supabase.com/docs/guides/auth/social-sign-in/auth-google , https://supabase.com/docs/guides/auth/auth-mfa/totp , https://supabase.com/docs/guides/security/production-checklist
+
 Search excerpts:
 - GitHub, *Managing your personal access tokens* (fine-grained, expiration): https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens
 - GitHub, *Setting a personal access token policy for your organization* (366-day default max): https://docs.github.com/en/organizations/managing-programmatic-access-to-your-organization/setting-a-personal-access-token-policy-for-your-organization
 - Netlify, *Password Protection overview* (basic password on Pro): https://docs.netlify.com/manage/security/secure-access-to-sites/password-protection/
-- Netlify, *password-protect-a-page* prompt template: https://docs.netlify.com/prompt-templates/netlify/password-protect-a-page/
 - Netlify, *Rate limiting* (429, about 10 s lag, all plans): https://docs.netlify.com/manage/security/secure-access-to-sites/rate-limiting/
 
 Not fetched this session (verify before relying on them): Claude Code subagent file format (https://code.claude.com/docs/en/sub-agents); GitHub Git Data API pages for refs/blobs/trees/commits (https://docs.github.com/en/rest/git); GitHub merges API.

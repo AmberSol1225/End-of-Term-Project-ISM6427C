@@ -1,7 +1,7 @@
 # 0003. Stay on the Netlify Free plan
 
 ## Status
-accepted (project lead, 2026-12-14; decision D3 in `docs/README.md`)
+accepted (project lead, 2026-12-14; decision D3 in `docs/README.md`). Partly superseded by 0009 (2026-12-14): the console password gate (`CONSOLE_PASSWORD_HASH`, session cookie, `SESSION_SECRET`, login lockout) is replaced by Supabase Auth. The Free-plan facts, the no-secrets-in-builds rule, the 1024 MB default and the daily approval cap still stand.
 
 ## Context
 The project is a course project with no budget line for hosting. Background functions, Netlify Blobs and code-based rate limiting are available on the Free plan. Built-in password protection, environment-variable scopes and memory/vCPU tuning are Pro features (`docs/03-architecture.md` §3.3, `docs/04-agent-console-and-security.md` §4.7). Builds and function time draw on the plan's monthly credits, and every approval in the Agent Console triggers a production build (ADR 0002).
