@@ -108,7 +108,7 @@ Define `propose_changes` with `strict: true` and `additionalProperties: false`, 
 **Job flow:**
 
 1. Browser → `POST /api/agents/:slug/jobs` (normal function, session required). It writes `agent-jobs/{jobId}` = `{status:"queued", input, agent}` to Blobs (strong consistency), then calls the background function with **only** `{jobId}` plus an internal HMAC header (`INTERNAL_SECRET`). That keeps it far below 256 KB and stops outsiders from invoking the background function directly. It returns `{jobId}`.
-2. Background function `agent-job`: verifies the HMAC, loads the job, and **exits if the status is not `queued`** (makes Netlify's automatic retries idempotent). It sets `running` and runs the tool loop. Each Claude call uses `stream(...).finalMessage()` internally. After each step it appends a short progress line (`"Read public/sw.js"`, `"Drafted 2 file changes"`) with `setJSON(..., { onlyIfMatch: etag })`.
+2. Background function `agent-job-run` (`POST /api/agent-job-run`, `netlify/functions/agent-job-run.mts`; ADR 0006): verifies the HMAC, loads the job, and **exits if the status is not `queued`** (makes Netlify's automatic retries idempotent). It sets `running` and runs the tool loop. Each Claude call uses `stream(...).finalMessage()` internally. After each step it appends a short progress line (`"Read public/sw.js"`, `"Drafted 2 file changes"`) with `setJSON(..., { onlyIfMatch: etag })`.
 3. **Own deadline at about 13 minutes:** if it is reached, save the conversation so far as a checkpoint and set `status:"paused"`. The UI shows "Continue", which starts a new job from the checkpoint.
 4. Browser polls `GET /api/jobs/:jobId` every 2 s (back off to 5 s), with strong-consistency reads. When `done`, it shows the result and the proposal card.
 5. Use a task budget or a hard `max_tokens` plus a turn cap (e.g. at most 15 tool turns) so a job cannot burn unlimited tokens.
@@ -161,7 +161,7 @@ Define `propose_changes` with `strict: true` and `additionalProperties: false`, 
 
 - `agents.json` holds name, model and description only. System prompts, keys and tokens stay server-side.
 - CSP `connect-src 'self'`, so the page can only call our own functions.
-- The service worker never caches `/api/agents/*`, `/api/jobs/*`, `/api/proposals/*` or `/api/login`.
+- The service worker never caches `/api/agents/*`, `/api/jobs/*`, `/api/proposals/*`, `/api/login`, `/api/logout` or `/api/agent-job-run`, and it caches only the routes listed in doc 02 §2.3 (deny by default).
 - Do not put secrets in `netlify.toml`, the repo or build logs. Netlify env vars marked secret are masked in logs.
 
 ### Rate limits and spend

@@ -57,13 +57,29 @@ Detect "already installed": `matchMedia('(display-mode: standalone)').matches ||
 
 ## 2.3 Service worker plan (offline kitchen use)
 
+**Deny by default.** The service worker caches only the requests listed in the first table. Every other request is left alone: the `fetch` handler returns without calling `respondWith()`, so the browser goes straight to the network and nothing is stored. Adding a new route to the cache means adding a row here and a test, not editing a deny list.
+
+**Cached (explicit allow-list, same-origin `GET` only unless noted):**
+
 | Request | Strategy | Notes |
 |---|---|---|
-| App shell (HTML, CSS, JS, icons) | Pre-cache at install, versioned cache name | Bump the version on deploy; delete old caches in `activate` |
-| `/api/restaurants`, `/api/meal/:id` (our functions) | Stale-while-revalidate | Fast and works offline; refreshes in the background |
-| Meal images (`themealdb.com/images/...`) | Cache-first, capped (e.g. 60 entries) | Cross-origin, so the cached responses are opaque. Keep the cap small: opaque responses count heavily against quota. |
-| "Save for offline" recipes | Explicit user action → put the lookup JSON plus the `/medium` image in a named cache | |
-| `/api/agents/*`, `/api/login`, anything POST | **Network only, never cache** | Agent Console responses are private and must not be stored by the service worker |
+| App shell: `/`, `/index.html`, `/offline.html`, the listed CSS and JS modules, `/manifest.webmanifest`, `/icons/*` | Pre-cache at install from a fixed URL list, versioned cache name | Bump the version on deploy; delete old caches in `activate` |
+| `GET /api/restaurants`, `GET /api/restaurants/:slug`, `GET /api/meal/:id`, `GET /api/search?q=` | Stale-while-revalidate | Fast and works offline; refreshes in the background. Store only `200` responses without `Cache-Control: no-store` or `private` |
+| Meal images (`https://www.themealdb.com/images/...`, cross-origin) | Cache-first, capped (e.g. 60 entries) | The cached responses are opaque. Keep the cap small: opaque responses count heavily against quota. |
+| Navigations to app pages (not `/console*`) | Network first; offline → cached `/index.html` (client router) or `/offline.html` | Only the shell response is served from cache; the network response is not stored |
+| "Save for offline" recipes | Explicit user action → put the `/api/meal/:id` JSON plus the `/medium` image in a named cache | Kept until the user removes them |
+
+**Never cached (network only, no cache fallback).** Deny-by-default already covers these. They are listed so tests can assert they never appear in Cache Storage, and so a later change to the allow-list cannot catch them by accident. The list matches `docs/04-agent-console-and-security.md` §4.7 and the `service-worker-offline` skill:
+
+- `/api/agents/*` (agent list, chat, job creation)
+- `GET /api/jobs/*` (job status: private, and changes every few seconds)
+- `GET /api/proposals/*` and every `/api/proposals/*/approve` or `/reject`
+- `/api/login`, `/api/logout`
+- `/api/agent-job-run` (internal background route, ADR 0006; the browser never calls it)
+- `/console` and `/console/*` pages
+- every non-`GET` request, and any response with `Cache-Control: no-store` or `private`, or with a `Set-Cookie` header
+
+The worked example `knowledge/mobile-pwa-expert/examples/site/sw.js` still answers any unlisted same-origin `GET` from the cache when there is a hit (`caches.match` for everything not on its deny list). Production `public/sw.js` must follow this section instead.
 
 Show an update toast ("New version available, Reload") when a new service worker is waiting. This matters because every approved agent change causes a redeploy (see doc 4).
 

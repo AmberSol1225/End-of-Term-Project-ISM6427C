@@ -80,6 +80,26 @@ match = 0.50 * nameSimilarity(dishName, strMeal)        // token-set similarity 
 - Map South Florida cuisines to TheMealDB areas by fetching `list.php?a=list` at build time. Do not hard-code assumptions about which areas exist (for example whether "Cuban" is an area must be checked against the live list; Caribbean dishes may sit under other areas or none).
 - Store the final `idMeal` for each curated dish in `restaurants.json`, so matching runs once, offline, and a human (or an agent proposal) can correct it.
 
+#### Cuisine → TheMealDB area (mealdb-api-expert and restaurant-data-curator, 2026-12-14)
+
+**Live check: not possible in this session.** `www.themealdb.com` was blocked by the network proxy (shell: `CONNECT tunnel failed, response 403`; web fetch: host not resolvable), so `list.php?a=list` was **not** re-fetched today. The table uses the responses captured earlier on 2026-12-14: the fixtures in `knowledge/restaurant-data-curator/examples/fixtures/` (`list-areas.json` is a subset of the live list, plus `filter-area-Cuban.json`, `filter-area-Haitian.json` and `filter-area-Jamaican.json`) and the area list in `knowledge/mealdb-api-expert/docs/01-v1-endpoints-and-keys.md`. Re-run both checks live before `data/restaurants.json` is built.
+
+Rule (`restaurant-data-curation` skill, `knowledge/restaurant-data-curator/examples/02-cuisine-to-area.mjs`): set `area` only when the name is in `list.php?a=list` **and** `filter.php?a=<area>` returns at least one meal. Otherwise set `area: null` and match dishes by name and ingredients.
+
+| Restaurant cuisine | TheMealDB `strArea` | In area list (captured) | Meals from `filter.php?a=` (captured) | Use as `area` |
+|---|---|---|---|---|
+| Jamaican | `Jamaican` | yes | 27 | **yes** |
+| Cuban | `Cuban` | yes | 0 (`"meals": null`) | **no** → `null` |
+| Haitian | `Haitian` | yes | 0 (`"meals": null`) | **no** → `null` |
+| Dominican | `Dominican` | yes, but listed **twice** (Dominica and Dominican Republic) | not checked | not yet: unverified, and the name alone cannot say which country |
+| Puerto Rican, Colombian, Venezuelan, Peruvian, Nicaraguan, Bahamian, Trinidadian, Mexican, Spanish, American | same spelling | yes | not checked | not yet: unverified until a live filter returns meals |
+| Salvadoran, Honduran, Guatemalan | same spelling | yes per the mealdb-api-expert note; not in the curator's subset fixture | not checked | not yet: unverified |
+| Caribbean, Floribbean, Nuevo Latino, Latin fusion | none | no single area | — | `null` by rule |
+
+Sources: https://www.themealdb.com/api/json/v1/1/list.php?a=list and https://www.themealdb.com/api/json/v1/1/filter.php?a=Cuban (also `Haitian`, `Jamaican`), captured 2026-12-14 as fixtures in `knowledge/restaurant-data-curator/examples/fixtures/`; not re-fetched in the follow-up.
+
+Effect on the match score: when `area` is `null`, the area term above scores 0, so a Cuban or Haitian dish can reach at most 0.80. "Close match" (≥ 0.75) still needs strong name, category and ingredient agreement, which is the honest result for cuisines TheMealDB barely covers. Dishes with no candidate get `idMeal: null` and the "No home recipe yet" label.
+
 ### Score 3: Recipe completeness ("how cookable is this recipe page?")
 
 Computed only from TheMealDB fields. **Label it "Recipe completeness", never "rating".** Suggested 0–100:

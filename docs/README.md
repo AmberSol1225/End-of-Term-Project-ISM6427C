@@ -9,6 +9,8 @@ Context pack for the expert agent team that will build the app. Researched on **
 | 3 | [03-architecture.md](03-architecture.md) | Static site + Netlify Functions + Netlify Blobs; function time and payload limits; `context.geo` and environment variables; redeploy flow |
 | 4 | [04-agent-console-and-security.md](04-agent-console-and-security.md) | Agent Console: listing `.claude/agents`, chat through a function, propose → **Approve** → GitHub commit → Netlify redeploy; password gate, fine-grained token, path allow-list, rate limits; long jobs with background functions |
 | 5 | [05-testing-and-accessibility.md](05-testing-and-accessibility.md) | Test pyramid, must-have security tests, WCAG 2.2 AA rules, CI |
+| ADR | [adr/README.md](adr/README.md) | Architecture decision records: D1–D4 as ADRs 0001–0004, proposed 0006–0008 |
+| Review | [security-review-2026-12-14.md](security-review-2026-12-14.md) | Security review of one-click Approve, secrets/login, ADRs 0006–0007; decisions needed from the lead |
 | Team | [agent-console-and-security.md](agent-console-and-security.md) | **The agent team:** 13 agents (orchestrator, meta agent, architect, TheMealDB expert, PWA expert, security, agent-console engineer, Sable (UI), Wren (UX), QA, Netlify, plus front-end engineer and restaurant-data curator), their one-line jobs, and which agents share each skill |
 | Build | [`../CLAUDE.md`](../CLAUDE.md), `.claude/agents/`, `.claude/skills/` | The team as Claude Code project subagents (13) and project skills (26), each agent wired to its skills with `skills:`; CLAUDE.md explains how the orchestrator runs experts in parallel and routes hand-offs |
 

@@ -9,15 +9,16 @@
  ───────────                       ───────                                   ────────────────
  index.html, app.js  ──HTTPS──▶  CDN (static files from /public)
  service worker                    │
-   │  fetch /api/*  ─────────────▶ Netlify Functions (Node, TypeScript)
-   │                                ├─ meals.mts        ──▶ TheMealDB (api/json/v1/{key})
+   │  fetch /api/*  ─────────────▶ Netlify Functions (Node, TypeScript; file names per ADR 0008)
+   │                                ├─ meal.mts / search.mts ──▶ TheMealDB (api/json/v1/{key})
    │                                ├─ restaurants.mts  (reads data/restaurants.json)
-   │                                ├─ agents-list.mts  (reads bundled .claude/agents)
+   │                                ├─ agents.mts       (reads bundled .claude/agents)
    │                                ├─ agent-chat.mts   ──stream──▶ Claude Messages API
-   │                                ├─ agent-job.mts    (background: true, ≤15 min) ──▶ Claude API
-   │                                ├─ agent-job-status.mts
-   │                                ├─ proposal-approve.mts ──▶ GitHub REST API (commit)
-   │                                └─ auth-login.mts / auth-logout.mts
+   │                                ├─ agent-jobs.mts   (creates job) ──HMAC──▶ agent-job-run.mts
+   │                                ├─ agent-job-run.mts (background: true, ≤15 min; ADR 0006) ──▶ Claude API
+   │                                ├─ job-status.mts / proposal.mts
+   │                                ├─ proposal-approve.mts ──▶ GitHub REST API (commit) / proposal-reject.mts
+   │                                └─ login.mts / logout.mts
    │                                         │
    │                                Netlify Blobs (jobs, proposals, sessions, counters, cache)
    │
@@ -47,10 +48,12 @@ A framework is optional. Plain HTML/CSS/ES modules keep the build trivial and th
 [build]
   publish = "public"
   command = "node scripts/build-agents.mjs"
+  # ADR 0007 (proposed, blocked by security review) would make the build a gate:
+  # command = "node scripts/validate-data.mjs && npm run test:unit && node scripts/build-agents.mjs"
 
 [functions]
   directory = "netlify/functions"
-  # Bundle the agent definitions so functions can read their system prompts at runtime
+  # Bundle the agent definitions and data so functions can read them at runtime
   included_files = [".claude/agents/**", "data/**"]
 
 [[headers]]
@@ -59,7 +62,7 @@ A framework is optional. Plain HTML/CSS/ES modules keep the build trivial and th
     Content-Security-Policy = "default-src 'self'; img-src 'self' https://www.themealdb.com data:; frame-src https://www.youtube-nocookie.com; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Content-Type-Options = "nosniff"
-    Permissions-Policy = "geolocation=(self)"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"
 
 [[headers]]
   for = "/sw.js"
@@ -67,7 +70,12 @@ A framework is optional. Plain HTML/CSS/ES modules keep the build trivial and th
     Cache-Control = "no-cache"
 ```
 
-(`included_files` and the header syntax were not re-fetched this session; check them against the Netlify file-based configuration docs when implementing.)
+**Notes from netlify-engineer (2026-12-14).** `docs.netlify.com` was not reachable from this session (the network proxy refused it), so nothing below was re-fetched today. Items marked "knowledge note" come from `knowledge/netlify-engineer/docs/`, which quotes the official pages as read on 2026-12-14. Items marked "unverified" must be checked before `netlify.toml` is created.
+
+- **`[[headers]]` syntax:** `for = "/path"` plus a `[headers.values]` table, or a `_headers` file in the publish directory. `*` wildcards and `:placeholders` are allowed, but not both in one segment. Multi-value headers use a `'''` multiline string, which Netlify joins with commas. Source: knowledge note `04-headers-and-rate-limits.md`, from https://docs.netlify.com/manage/routing/headers/ .
+- **Headers do not apply to function responses:** the headers page says that for "a URL handled by a function ... custom headers won't be applied to that content" and that "the function should return any required headers instead". So every `/api/*` function sets its own `Content-Type`, `Cache-Control` (`no-store` on every console route) and `X-Content-Type-Options`. The CSP above protects HTML pages only. Source: same knowledge note and URL.
+- **`included_files`:** a list of globs under `[functions]`, relative to the base directory, that are bundled with every function. Source: knowledge notes for the netlify-engineer and the `netlify-deploy-and-config` skill. **Unverified this session:** the exact glob rules (for example `!` exclusions) and whether `[functions] directory` or `[build] functions` is the preferred key. Both appear in our notes; `netlify/functions` is also Netlify's default folder (knowledge note `01-functions-and-limits.md`). Check https://docs.netlify.com/build/configure-builds/file-based-configuration/ (URL not confirmed this session).
+- **Permissions-Policy, reconciled:** this file used `geolocation=(self)`, the `netlify-deploy-and-config` skill sets no Permissions-Policy at all, and the netlify-engineer's example uses `camera=(), microphone=(), geolocation=()`. We use `camera=(), microphone=(), geolocation=(self)`. User story 1 (`docs/01` §1.5) and §3.3 below offer an opt-in "closest first" through `navigator.geolocation`, which `geolocation=()` would block on our own pages. `(self)` keeps it for our origin and still denies it to embedded frames such as the YouTube player. The app needs no camera or microphone, so both are denied. The skill and the knowledge example should be updated to match in a Claude Code session; agents cannot edit `.claude/**` or `knowledge/**`.
 
 ## 3.3 Netlify Functions: the facts that drive the design
 
@@ -112,13 +120,17 @@ export const config: Config = {
 
 | Name | Used by | Secret? |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | agent-chat, agent-job | **yes** |
-| `GITHUB_TOKEN` (fine-grained PAT, this repo only) | proposal-approve | **yes** |
-| `GITHUB_REPO` = `AmberSol1225/End-of-Term-Project-ISM6427C`, `GITHUB_BRANCH` | proposal-approve | no |
-| `CONSOLE_PASSWORD_HASH` (scrypt hash, not the password) | auth-login | **yes** |
-| `SESSION_SECRET` (32+ random bytes) | all protected functions | **yes** |
-| `MEALDB_API_KEY` (default `1`) | meals | yes if premium |
-| `CLAUDE_DAILY_TOKEN_BUDGET` | agent-chat, agent-job | no |
+| `ANTHROPIC_API_KEY` | agent-chat, agent-job-run | **yes** |
+| `GITHUB_TOKEN` (fine-grained PAT, this repo only; ADR 0004) | agent-job-run (read tools), proposal-approve | **yes** |
+| `GITHUB_REPO` = `AmberSol1225/End-of-Term-Project-ISM6427C`, `GITHUB_BRANCH` = `main` | agent-job-run, proposal-approve | no |
+| `CONSOLE_PASSWORD_HASH` (scrypt hash, not the password) | login | **yes** |
+| `SESSION_SECRET` (32+ random bytes) | every session-protected function | **yes** |
+| `INTERNAL_SECRET` (32+ random bytes, separate from `SESSION_SECRET`) | agent-jobs (signs), agent-job-run (verifies); ADR 0006 | **yes** |
+| `MEALDB_API_KEY` (default `1`) | meal, search | yes if premium |
+| `CLAUDE_DAILY_TOKEN_BUDGET` | agent-chat, agent-job-run | no |
+| `MAX_APPROVALS_PER_DAY` (default `10`, Free plan; ADR 0003) | proposal-approve | no |
+
+Names only: values are set in the Netlify UI (mark the secret ones as secret) and never written in `netlify.toml`, the repo, logs or docs. Variables set in `netlify.toml` do not reach functions and would override UI values for builds.
 
 (If the assignment's phrase "ingredient variables" meant something else, flag it. This brief reads it as environment variables.)
 
@@ -135,26 +147,40 @@ Planned stores:
 
 | Store | Key | Value |
 |---|---|---|
-| `agent-jobs` | `jobId` | `{status: queued/running/done/error, agent, progress[], resultText, proposalId?, updatedAt}` |
-| `proposals` | `proposalId` | `{agent, summary, files:[{path, content, baseSha}], status: pending/approved/rejected/committed, commitSha?, createdAt, decidedAt}` |
+| `agent-jobs` | `jobId` | `{status: queued/running/paused/done/error, agent, input, progress[], checkpoint?, resultText, proposalId?, createdAt, updatedAt}` |
+| `proposals` | `proposalId` | `{agent, model, summary, files:[{path, content, baseSha}], status: pending/approving/committed/rejected/stale, commitSha?, error?, createdAt, decidedAt}` |
 | `sessions` | `sessionId` | `{createdAt, expiresAt}` (for logout/revocation) |
-| `counters` | `login:{ip}:{yyyy-mm-dd-hh}`, `tokens:{yyyy-mm-dd}` | numbers, for brute-force and spend limits |
+| `counters` | `login:{ip}:{yyyy-mm-dd-hh}`, `tokens:{yyyy-mm-dd}`, `approvals:{yyyy-mm-dd}` (all UTC) | numbers, for brute-force, spend and the daily approval cap (`MAX_APPROVALS_PER_DAY`, ADR 0003). Update with `onlyIfNew` / `onlyIfMatch` so concurrent requests cannot overshoot. |
 | `meal-cache` | `lookup:{idMeal}` | normalised meal JSON (optional; CDN caching may be enough) |
 
-## 3.5 Public recipe API (our functions)
+## 3.5 API contract (our functions)
 
-| Route | Does |
-|---|---|
-| `GET /api/restaurants` | curated list (+ optional geo sort using `context.geo`) |
-| `GET /api/restaurants/:slug` | restaurant + dishes, each with `idMeal`, match label |
-| `GET /api/meal/:id` | calls `lookup.php?i=`, returns a **normalised** recipe `{id, name, area, category, image, youtube, source, ingredients:[{name, measure}], steps:[...], completeness, attribution}` |
-| `GET /api/search?q=` | `search.php?s=`, summaries only |
+Every route is JSON over `/api/*` (chat streams SSE). Errors are `{error: "plain message", code}` with the right HTTP status. A contract change needs an ADR and updated tests. Function files follow ADR 0008.
+
+| Route | Method | Auth | Function file | Does |
+|---|---|---|---|---|
+| `/api/restaurants` | GET | — | `restaurants.mts` | curated list (+ optional geo sort using `context.geo`) |
+| `/api/restaurants/:slug` | GET | — | `restaurants.mts` | restaurant + dishes, each with `idMeal`, match label |
+| `/api/meal/:id` | GET | — | `meal.mts` | calls `lookup.php?i=`, returns a **normalised** recipe `{id, name, area, category, image, youtube, source, ingredients:[{name, measure}], steps:[...], completeness, attribution}` |
+| `/api/search?q=` | GET | — | `search.mts` | `search.php?s=`, summaries only `{meals:[{id,name,image}]}` |
+| `/api/login` | POST | — (rate-limited, lockout) | `login.mts` | 204 + `__Host-console` cookie |
+| `/api/logout` | POST | session | `logout.mts` | 204, deletes the session |
+| `/api/agents` | GET | session | `agents.mts` | agent list from `agents.json` |
+| `/api/agents/:slug/chat` | POST | session | `agent-chat.mts` | SSE stream |
+| `/api/agents/:slug/jobs` | POST | session | `agent-jobs.mts` | `{jobId}`; stores the job, then triggers `agent-job-run` |
+| `/api/agent-job-run` | POST | **internal HMAC** (`INTERNAL_SECRET`), not the session; never called by the browser | `agent-job-run.mts` (`background: true`) | always an empty `202` from Netlify; body `{jobId}` only; ADR 0006 |
+| `/api/jobs/:id` | GET | session | `job-status.mts` | job state (strong read) |
+| `/api/proposals/:id` | GET | session | `proposal.mts` | proposal + diff inputs |
+| `/api/proposals/:id/approve` | POST | session | `proposal-approve.mts` | `{status, commitSha?, commitUrl?}` |
+| `/api/proposals/:id/reject` | POST | session | `proposal-reject.mts` | `{status}` |
 
 Set response caching so the CDN absorbs traffic and TheMealDB is hit rarely, e.g. `Cache-Control: public, max-age=300` plus a longer CDN-only TTL via `Netlify-CDN-Cache-Control` (check the exact header behaviour in the Netlify caching docs). TheMealDB is CORS-friendly and keyless with key `1`, so the browser *could* call it directly. Going through our function still pays off: we normalise once, we can score server-side, the premium key never reaches the browser, and the CSP stays `connect-src 'self'`.
 
 ## 3.6 Redeploy flow
 
 Netlify continuous deployment rebuilds on every push to the production branch, so **a commit made by the approve function is the deploy trigger**. No extra hook is needed. Build hooks (a unique POST URL from *Project configuration → Build & deploy → Build hooks*, with optional `trigger_branch`, `trigger_title`, `clear_cache`) are only needed to force a rebuild without a commit, e.g. after editing data in Blobs. Functions are immutable per deploy and deploys can be rolled back instantly in the Netlify UI. That is our undo button if an approved change breaks production.
+
+**If the build fails** (netlify-engineer, 2026-12-14): Netlify publishes a deploy only when its build succeeds, so a failed build leaves the previous production deploy live. **Unverified this session:** `docs.netlify.com` was unreachable and none of our knowledge notes quote this. It is the behaviour ADR 0007 relies on, so confirm it on Netlify's deploy docs, or with one deliberately failing build on a test site, before ADR 0007 is accepted. Even when it holds, the bad commit stays on `main` and every later build fails until a human reverts it.
 
 ## Sources
 
@@ -170,4 +196,8 @@ Read as an AI summary of the page (key points only):
 - Netlify, *Rate limiting*: https://docs.netlify.com/manage/security/secure-access-to-sites/rate-limiting/
 - Netlify, *Build hooks*: https://docs.netlify.com/build/configure-builds/build-hooks/
 
-Still to check before implementing: Netlify file-based configuration (`included_files`, `[[headers]]`) and the CDN caching headers page.
+From the netlify-engineer's knowledge notes (quoting the official pages read 2026-12-14; not re-fetched in the 2026-12-14 follow-up because `docs.netlify.com` was blocked):
+- Netlify, *Custom headers* (headers do not apply to function responses; `[[headers]]` syntax): https://docs.netlify.com/manage/routing/headers/
+- Netlify, *Environment variables overview* (toml variables do not reach functions; scopes are Pro): https://docs.netlify.com/build/environment-variables/overview/
+
+Still to check before implementing: Netlify file-based configuration (`included_files` glob rules, `[functions] directory`), the failed-build/publish behaviour that ADR 0007 relies on, whether `config.rateLimit` applies to background functions, and the CDN caching headers page.
