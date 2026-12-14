@@ -92,6 +92,7 @@ export const defaultScenario = () => ({
   approve: "ok", // ok | delay (300 ms, then ok)
   approveDelayMs: 0,
   jobPolls: 3,
+  jobs: "ok", // ok | too_many (429 too_many_jobs, the exact server text from netlify/functions/agent-jobs.mts)
 });
 
 export async function startMock({ port = 0 } = {}) {
@@ -175,6 +176,7 @@ export async function startMock({ port = 0 } = {}) {
     if ((m = /^\/api\/agents\/([a-z0-9-]+)\/jobs$/.exec(path)) && method === "POST") {
       const body = await readBody(req);
       entry.body = body;
+      if (sc.jobs === "too_many") return err(res, 429, "too_many_jobs", "Two jobs are already running. Wait for one to finish.");
       jobPoll = 0;
       return send(res, 202, { jobId: IDS.job, status: "queued" });
     }

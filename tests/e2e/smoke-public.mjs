@@ -180,6 +180,11 @@ async function run() {
     await checkRoute(page, base, "/", { h1Has: "Cook a South Florida favorite", titleHas: "SoFlo Plates" });
     ok((await page.locator(".hero").count()) === 1, "home: hero card drawn");
     ok((await page.locator(".days-list > li").count()) === 5, "home: five next-day cards");
+    ok(await page.evaluate(() => {
+      const hero = document.querySelector(".hero"); const r = hero.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + 8, r.top + 8); // a corner of the hero, away from the buttons
+      return Boolean(hit && hit.closest("a.card-link")) || getComputedStyle(document.querySelector(".hero a.card-link"), "::after").position === "absolute" && getComputedStyle(document.querySelector(".hero a.card-link")).position === "static";
+    }), "home: the whole hero is the Cook this link (card-link ::after anchors to the hero)");
     ok(!/\b(trending|popular|top.?rated)\b/i.test(await page.locator("#view").innerText()), "home: no trending/popular/top-rated wording");
     ok((await page.locator('.hero [lang="es"]').count()) >= 1, 'home: Spanish dish name has lang="es"');
     await page.locator("summary", { hasText: "Why this one" }).click();

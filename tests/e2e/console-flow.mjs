@@ -432,6 +432,25 @@ async function runViewport(label, viewport) {
   await page.waitForSelector("text=Hello from the mock.");
   check(t("error: Try again sends again"), true);
 
+  // 429 too_many_jobs (Wren §14.1 h, §14.2): own title and body, no Try again button, message kept
+  await mock.set({ jobs: "too_many" });
+  const jobsBefore = await page.locator(".console-job").count();
+  await page.check("#mode-change");
+  await page.fill("#composer-text", "Make the footer teal");
+  await page.click("form button[type=submit]");
+  const busyAlert = page.locator("[role=alert]", { hasText: "Two jobs are already running" });
+  await busyAlert.waitFor({ timeout: 6000 });
+  check(t("too_many_jobs: title"), (await busyAlert.locator(".alert-title").textContent()) === "Two jobs are already running");
+  check(t("too_many_jobs: body"), (await busyAlert.locator("p:not(.alert-title)").allTextContents()).join("|") === "Wait for one to finish, then send your request again.");
+  check(t("too_many_jobs: no retry button"), (await busyAlert.locator("button").count()) === 0);
+  check(t("too_many_jobs: not shown as \"couldn't answer\""), !/couldn't answer/.test(await busyAlert.textContent()));
+  check(t("too_many_jobs: message kept, Send enabled, no job card"), (await page.inputValue("#composer-text")) === "Make the footer teal" && (await page.locator("form button[type=submit]").isEnabled()) && (await page.locator(".console-job").count()) === jobsBefore);
+  const busyReq = (await mock.log()).filter((e) => e.method === "POST" && e.path.endsWith("/jobs")).pop();
+  check(t("too_many_jobs: job request sent with the Bearer token"), !!busyReq && busyReq.auth);
+  await mock.set({ jobs: "ok" });
+  await page.fill("#composer-text", "");
+  await page.check("#mode-ask");
+
   // offline composer
   await context.setOffline(true);
   await page.waitForFunction(() => document.getElementById("composer-text").disabled);

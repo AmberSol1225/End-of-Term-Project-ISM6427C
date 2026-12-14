@@ -31,7 +31,7 @@ jobs:
         run: |
           set -u
           # Real-looking values only (long tails), so docs that name the prefixes do not trip it.
-          PATTERNS='sk-ant-[A-Za-z0-9_-]{20,}|github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{30,}|sb_secret_[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}'
+          PATTERNS='sk-ant-[A-Za-z0-9_-]{20,}|github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|sb_secret_[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}(\.[A-Za-z0-9_-]*)?'
           # knowledge/ and tests/ hold deliberately fake keys for the scanners' own tests;
           # shipped files (public/, netlify/, scripts/, data/, docs/, config) are all scanned.
           if grep -rIEn --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.netlify \
@@ -43,6 +43,21 @@ jobs:
             echo "::error::service_role token found"; exit 1
           fi
           echo "Secret scan clean"
-      - name: End-to-end tests
-        run: |
-          if [ -f tests/e2e/run.mjs ]; then npm run test:e2e; else echo "No e2e runner yet"; fi
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Install Chromium (playwright is pinned to 1.63.0 in package.json)
+        run: npx playwright install --with-deps chromium
+      - name: Build
+        run: npm run build
+      - name: End-to-end tests (real functions against fake upstreams, tests/e2e/host.mjs)
+        run: npm run test:e2e

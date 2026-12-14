@@ -15,7 +15,7 @@ const chats = new Map(); // slug -> chat (kept in memory while the tab is open, 
 
 const TERMINAL = new Set(["done", "paused", "error", "failed", "cancelled", "canceled"]);
 const JOB_WORDS = { queued: "Waiting to start", running: "Working", paused: "Paused at the time limit", done: "Finished", error: "Stopped with a problem" };
-const SERVER_TEXT_OK = new Set(["claude_unconfigured", "jobs_unconfigured", "too_many_jobs", "bad_messages", "job_trigger_failed", "job_not_created", "not_paused", "already_resumed", "agent_not_found", "job_not_found"]);
+const SERVER_TEXT_OK = new Set(["claude_unconfigured", "jobs_unconfigured", "bad_messages", "job_trigger_failed", "job_not_created", "not_paused", "already_resumed", "agent_not_found", "job_not_found"]);
 const EXAMPLES = ["What could you improve on the home page?", "Add a dish to Example Café", "Explain how Today's pick works"];
 const CONTINUE_TEXT = "Please continue from where you stopped.";
 
@@ -238,6 +238,10 @@ function createChat(agent) {
       addError("Too many requests", "Wait a minute and try again. Your message was kept.", [retry]);
     } else if (err && err.status === 0 && (err.code === "offline" || navigator.onLine === false)) {
       addError("You're offline", "Agents need a connection. Your message was kept.", [retry]);
+    } else if (code === "too_many_jobs") {
+      // Wren §14.1 h / §14.2: no Try again button, because it would fail again at once. "Two" mirrors the server cap
+      // (netlify/functions/agent-jobs.mts); change both together.
+      addError("Two jobs are already running", "Wait for one to finish, then send your request again.");
     } else if (SERVER_TEXT_OK.has(code) && err.serverMessage) {
       addError(`${name} couldn't answer`, err.serverMessage, [retry]);
     } else {
