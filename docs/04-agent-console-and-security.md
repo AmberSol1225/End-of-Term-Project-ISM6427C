@@ -131,12 +131,15 @@ Define `propose_changes` with `strict: true` and `additionalProperties: false`, 
 5. Save `commitSha`, set `committed`, return the commit URL. **Netlify sees the push to `main` and redeploys** (doc 3.6). The UI shows "Deploying…" and the PWA's update toast picks up the new service worker.
 6. If anything fails, set the proposal back to `pending` with the error. Never half-commit (the Git Data API flow only moves the branch ref at the very last step).
 
-**Safer variant (recommended once the basics work):** commit to `agent/<proposalId>` instead of `main`. Netlify builds a **Deploy Preview / branch deploy**, the user checks it, and a second button "Promote to production" merges it (`POST /repos/{o}/{r}/merges`). Netlify's instant rollback is the undo for both variants.
+**Decision D2 (2026-12-14): commit straight to `main`.** The variant below is recorded only as a future option and is **not** being built now.
+
+**Branch variant (not used now):** commit to `agent/<proposalId>` instead of `main`. Netlify builds a **Deploy Preview / branch deploy**, the user checks it, and a second button "Promote to production" merges it (`POST /repos/{o}/{r}/merges`). Netlify's instant rollback is the undo for both variants.
 
 ## 4.7 Security checklist
 
 ### Password gate
 
+- **Decision D3: we are on the Netlify Free plan**, so this app-level gate is required, not optional.
 - Netlify's built-in **basic password protection** is site-wide and needs a **Pro** plan. It would also lock the public recipe app. So build an **app-level gate on the console only**.
 - `POST /api/login {password}`: compare with `scrypt` against `CONSOLE_PASSWORD_HASH` using a constant-time compare. On success, set the cookie `__Host-console=<sessionId>.<HMAC-SHA256(SESSION_SECRET)>` with `HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800` (8 h). Store the session in Blobs so logout can revoke it.
 - Every `/api/agents/*`, `/api/jobs/*`, `/api/proposals/*` function verifies the cookie signature, the expiry and that the session exists. If not: **401, fail closed.**
@@ -145,6 +148,8 @@ Define `propose_changes` with `strict: true` and `additionalProperties: false`, 
 - Optional extra layer: an Edge Function that gates `/console/*` HTML too (Netlify's "password-protect-a-page" prompt template shows this pattern: a shared password in an env var, a session cookie, "never fail open").
 
 ### GitHub token
+
+**Decision D4 (2026-12-14): a fine-grained personal access token**, set up as follows.
 
 - **Fine-grained personal access token**, *Repository access: Only select repositories* → this one repository.
 - **Permissions:** *Contents: Read and write* (the minimum for `PUT /contents` and the Git Data endpoints; *Metadata: read* is added automatically). **Do not grant Workflows**: GitHub requires the `workflow` scope or Workflows permission to change `.github/workflows`, so leaving it off blocks that path at GitHub's side too.
@@ -166,7 +171,7 @@ Define `propose_changes` with `strict: true` and `additionalProperties: false`, 
 | `/api/login` | 5 / 60 s | lockout counter in Blobs |
 | `/api/agents/:slug/chat` | 10 / 60 s | daily token budget |
 | `/api/agents/:slug/jobs` | 3 / 60 s | at most 2 running jobs at a time |
-| `/api/proposals/:id/approve` | 5 / 60 s | idempotent via `onlyIfMatch` |
+| `/api/proposals/:id/approve` | 5 / 60 s | idempotent via `onlyIfMatch`; **at most 10 approvals (= production builds) per day** on the Free plan (D3), counted in Blobs |
 | Public `/api/meal`, `/api/restaurants` | 60 / 60 s | CDN caching |
 
 - **Daily token budget** (`CLAUDE_DAILY_TOKEN_BUDGET`): add `usage.input_tokens + usage.output_tokens` from every response to a Blobs counter; refuse new calls once it is exceeded.

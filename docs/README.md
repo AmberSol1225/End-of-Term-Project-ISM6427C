@@ -10,6 +10,7 @@ Context pack for the expert agent team that will build the app. Researched on **
 | 4 | [04-agent-console-and-security.md](04-agent-console-and-security.md) | Agent Console: listing `.claude/agents`, chat through a function, propose → **Approve** → GitHub commit → Netlify redeploy; password gate, fine-grained token, path allow-list, rate limits; long jobs with background functions |
 | 5 | [05-testing-and-accessibility.md](05-testing-and-accessibility.md) | Test pyramid, must-have security tests, WCAG 2.2 AA rules, CI |
 | Team | [agent-console-and-security.md](agent-console-and-security.md) | **The agent team:** 13 agents (orchestrator, meta agent, architect, TheMealDB expert, PWA expert, security, agent-console engineer, Sable (UI), Wren (UX), QA, Netlify, plus front-end engineer and restaurant-data curator), their one-line jobs, and which agents share each skill |
+| Build | [`../CLAUDE.md`](../CLAUDE.md), `.claude/agents/`, `.claude/skills/` | The team as Claude Code project subagents (13) and project skills (26), each agent wired to its skills with `skills:`; CLAUDE.md explains how the orchestrator runs experts in parallel and routes hand-offs |
 
 ## Key decisions at a glance
 
@@ -22,11 +23,18 @@ Context pack for the expert agent team that will build the app. Researched on **
 7. **No secrets in the browser:** the Anthropic key, GitHub token and session secret live only in Netlify env vars. The console uses its own password gate (an scrypt hash in an env var, a signed HttpOnly SameSite=Strict cookie), because Netlify's built-in site password needs Pro and would lock the public app too.
 8. **Claude models:** default `claude-opus-5-5`; agents may pick `sonnet` → `claude-sonnet-5-5` or `haiku` → `claude-haiku-5-5`. Control cost and latency with `output_config.effort` (do not send `budget_tokens` or disabled thinking to Opus 5.5), stream responses, handle `stop_reason: "refusal"`, and enforce a daily token budget plus a Claude Console spend limit.
 
+## Decisions recorded (2026-12-14, project lead)
+
+| # | Decision | What it means for the build |
+|---|---|---|
+| D1 | **Product:** a TheMealDB recipe PWA on Netlify (recipes with ingredients, instructions, photos and videos). **Netlify Functions are the only server code** and make the Claude and GitHub calls. No other servers. | Everything server-side is a Netlify Function, plus Netlify Blobs for state (doc 03). |
+| D2 | **Approve commits straight to `main`.** | One click on Approve commits the proposal to `main`, and Netlify deploys it to production. No branch/Deploy Preview step. That makes the server-side guardrails in doc 04 §4.6 (allow-list, hard-deny list, secret scan, `baseSha` conflict check, approve-once) the only safety net besides Netlify's instant rollback, so they are mandatory and must be tested (doc 05). |
+| D3 | **Stay on the Netlify Free plan for now.** | Background functions (15 min), Blobs and code-based rate limiting are available on Free. **Not available:** built-in password protection, env-var scopes, and memory/vCPU tuning (these are Pro features). So: the console uses our own password gate (doc 04); every env var is visible to builds as well as functions, so build scripts must never print or bundle `process.env`; functions run with the 1024 MB default. Builds and function usage draw on the plan's monthly credits, and every approval triggers a production build, so cap approvals per day (default 10) and watch usage in the Netlify UI. |
+| D4 | **GitHub access uses a fine-grained personal access token**, limited to this repository, with *Contents: Read and write* only and an expiry date. | Stored only as the Netlify env var `GITHUB_TOKEN`. No GitHub App for now. See doc 04 §4.7. |
+
 ## Open questions for the team
 
 - Which 10–30 restaurants go in the first `restaurants.json`, and who checks each source link?
-- Commit approved changes straight to `main` (as requested) or to an `agent/*` branch with a Deploy Preview first (safer; doc 4.6)?
-- Which Netlify plan? Background functions are available on credit-based Free/Personal/Pro. Built-in password protection and env-var scopes need Pro.
 - Is the GitHub repo public? If so, agent system prompts in `.claude/agents` are public too. That is fine, but keep secrets out of them.
 
 ## How this research was done

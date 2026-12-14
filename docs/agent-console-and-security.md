@@ -1,6 +1,7 @@
 # The agent team: roles and shared skills
 
 > Decision recorded 2026-12-14. The product is a **TheMealDB recipe PWA on Netlify** (recipes with ingredients, instructions, photos and videos). **Netlify Functions are the only server code**: they make the TheMealDB, Claude and GitHub calls, and there are no other servers.
+> Decisions D1–D4 (straight to `main`, Netlify Free plan, fine-grained PAT) are recorded in `docs/README.md`. The agents and skills below are built in `.claude/agents/` and `.claude/skills/`.
 > This file defines who is on the agent team and which skills each agent needs, so the meta agent can write `.claude/agents/*.md` and `.claude/skills/*/SKILL.md` from it. Background research: `docs/01`–`05` (especially `04-agent-console-and-security.md` for the console's guardrails).
 
 ## 1. The roster
@@ -58,7 +59,7 @@ Each skill is a reusable body of knowledge. Most become a Claude Code skill file
 | Skill | What it covers | Owner | Shared with |
 |---|---|---|---|
 | `claude-api` | `@anthropic-ai/sdk` from Functions, model ids and aliases, `output_config.effort`, streaming over SSE, the manual tool loop with `strict` tools, `stop_reason`/refusal handling and fallbacks, token budgets | agent-console-engineer | meta-agent, security-expert, qa-engineer |
-| `github-commit-pipeline` | Fine-grained token for this repo (Contents read/write only), the Git Data API single atomic commit, the Contents API for single files, `baseSha` conflict check, the branch + Deploy Preview variant | agent-console-engineer | security-expert, netlify-engineer, qa-engineer |
+| `github-commit-pipeline` | Fine-grained token for this repo (Contents read/write only), the Git Data API single atomic commit, the Contents API for single files, `baseSha` conflict check, commits straight to `main` (decision D2) | agent-console-engineer | security-expert, netlify-engineer, qa-engineer |
 | `agent-definitions` | `.claude/agents/*.md` frontmatter (`name`, `description`, `tools`, `model`), system-prompt style, personas, tool limits, how the console parses and lists agents | meta-agent | orchestrator, agent-console-engineer, security-expert |
 | `agent-evals` | Scripted test prompts per agent, pass/fail records, before/after comparison when a prompt changes, cost-aware runs | meta-agent | qa-engineer, security-expert, agent-console-engineer |
 

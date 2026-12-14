@@ -108,7 +108,7 @@ export const config: Config = {
 ### "Location" and "environment" variables
 
 - **Location:** every function gets `context.geo` with `city`, `country {code, name}`, `subdivision {code, name}` (e.g. `FL`), `latitude`, `longitude`, `timezone` and `postalCode`, derived from the client IP. It also gets `context.ip`. Use it to **pre-sort restaurants "near you"** (e.g. Miami-Dade vs Broward vs Palm Beach) without asking for permission. It is approximate, so offer the browser Geolocation API (`navigator.geolocation`, asks the user) as an opt-in for "closest first". **Do not store** geo or IP beyond what rate limiting needs.
-- **Environment variables:** set in the Netlify UI/CLI/API, read with `process.env.X` inside functions. Netlify also provides read-only runtime variables such as `URL`, `SITE_NAME` and `SITE_ID`. Variables declared only in `netlify.toml` are **not** available to functions. Scoping variables to specific contexts/scopes is a Pro-plan feature. Planned variables:
+- **Environment variables:** set in the Netlify UI/CLI/API, read with `process.env.X` inside functions. Netlify also provides read-only runtime variables such as `URL`, `SITE_NAME` and `SITE_ID`. Variables declared only in `netlify.toml` are **not** available to functions. Scoping variables to specific contexts/scopes is a Pro-plan feature. **We are on the Free plan (decision D3)**, so every variable is available to builds as well as functions. `scripts/build-agents.mjs` and any other build step must never read, print or bundle secret variables. Planned variables:
 
 | Name | Used by | Secret? |
 |---|---|---|
