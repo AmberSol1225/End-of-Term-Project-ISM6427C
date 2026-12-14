@@ -11,25 +11,25 @@ A mobile-first Progressive Web App on Netlify: pick a South Florida restaurant, 
 Do not change these without the project lead.
 
 ## The team
-Subagents are in `.claude/agents/`. Skills are in `.claude/skills/<name>/SKILL.md`, and each agent preloads its skills through its `skills:` field. The full role and skill map is in `docs/agent-console-and-security.md`.
+Subagents are in `.claude/agents/`. Skills are in `.claude/skills/<name>/SKILL.md`, and each agent preloads its skills through its `skills:` field. The full role and skill map is in `docs/agent-console-and-security.md`. Each agent's name, model, the reason for that model, and its personality are in `docs/agent-brains.md`.
 
 Each agent also has its own knowledge folder, `knowledge/<agent-name>/`. Its `docs/` holds reference notes from the official documentation, each with its source link. Its `examples/` holds 2–3 worked examples that were run, with their verified output in `examples/README.md`. Every agent file has a **Before you answer** section: read that folder first and prefer it over memory. The index and the commands to re-run every example are in `knowledge/README.md`.
 
-| Agent | Model | Job |
-|---|---|---|
-| `orchestrator` | opus | Plans, delegates, runs experts in parallel, routes hand-offs, reports |
-| `meta-agent` | opus | Builds, evaluates and improves the agents and skills |
-| `software-architect` | opus | Module boundaries, API contracts, dependencies, ADRs |
-| `security-expert` | opus | Guardrails, console login, secrets; reviews risky changes |
-| `agent-console-engineer` | opus | Console chat (Claude API), background jobs, Approve-to-commit |
-| `mealdb-api-expert` | sonnet | TheMealDB client, normalising meals, the three scores |
-| `restaurant-data-curator` | sonnet | `data/restaurants.json` with sourced dishes and recipe matches |
-| `mobile-pwa-expert` | sonnet | Manifest, service worker, offline, iOS/Android install |
-| `ui-designer-apple-liquid-glass` (Sable) | sonnet | Visual design, tokens, Liquid Glass-style materials |
-| `ux-designer-apple-hig` (Wren) | sonnet | Flows, states, copy, accessibility reviews |
-| `frontend-engineer` | sonnet | Pages and components in `public/` |
-| `netlify-engineer` | sonnet | `netlify.toml`, functions config, Blobs, env vars, deploys |
-| `qa-engineer` | sonnet | Tests, accessibility checks, CI, definition of done |
+| Agent | Name | Model | Job |
+|---|---|---|---|
+| `orchestrator` | Marisol | opus | Plans, delegates, runs experts in parallel, routes hand-offs, reports |
+| `meta-agent` | Ivo | sonnet | Builds, evaluates and improves the agents and skills |
+| `software-architect` | Teo | opus | Module boundaries, API contracts, dependencies, ADRs |
+| `security-expert` | Vera | opus | Guardrails, console login, secrets; reviews risky changes |
+| `agent-console-engineer` | Dax | opus | Console chat (Claude API), background jobs, Approve-to-commit |
+| `mealdb-api-expert` | Basil | sonnet | TheMealDB client, normalising meals, the three scores |
+| `restaurant-data-curator` | Lucía | haiku | `data/restaurants.json` with sourced dishes and recipe matches |
+| `mobile-pwa-expert` | Kai | sonnet | Manifest, service worker, offline, iOS/Android install |
+| `ui-designer-apple-liquid-glass` | Sable | sonnet | Visual design, tokens, Liquid Glass-style materials |
+| `ux-designer-apple-hig` | Wren | sonnet | Flows, states, copy, accessibility reviews |
+| `frontend-engineer` | Inés | sonnet | Pages and components in `public/` |
+| `netlify-engineer` | Otis | sonnet | `netlify.toml`, functions config, Blobs, env vars, deploys |
+| `qa-engineer` | Prue | sonnet | Tests, accessibility checks, CI, definition of done |
 
 ## How the team works
 - **Start with the orchestrator.** Run `claude --agent orchestrator` to make it the main thread, or ask the main session to "use the orchestrator agent" for a goal. The orchestrator plans the work and delegates it to experts.

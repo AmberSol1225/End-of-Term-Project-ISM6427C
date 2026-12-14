@@ -32,7 +32,8 @@ Then: responsibilities, how to work, what to hand back.
 - **Only the orchestrator has the `Agent` tool.** Every expert sets `disallowedTools: Agent`, so hand-offs always go back through the orchestrator.
 - Every agent preloads `project-context`. Experts also preload `orchestration-and-handoffs`, so they know the hand-off format.
 - Designers (Sable, Wren) and the curator don't need shell access and use a `tools:` allow-list without Bash.
-- Model: opus for orchestrator, meta-agent, software-architect, security-expert, agent-console-engineer; sonnet for the rest.
+- Model: opus for hard reasoning and costly mistakes (orchestrator, software-architect, security-expert, agent-console-engineer); haiku for small, well-defined jobs (restaurant-data-curator); sonnet for the rest. The reasons are in `docs/agent-brains.md`; keep that table in step with the `model:` fields.
+- Every agent has a first name and a personality in the opening line of its body (`You are **Name**, …`), matching `docs/agent-brains.md`.
 - Keep system prompts short and specific; put reusable knowledge in skills, not in agent bodies.
 - Never put secrets, tokens or env values in an agent file. The repo may be public.
 - Every agent has `knowledge/<name>/docs/` (sourced reference notes) and `knowledge/<name>/examples/` (worked examples that were run). Its body has a `## Before you answer` section, right after the persona, telling it to read that folder first and prefer it over memory. Check all of this with `node knowledge/meta-agent/examples/01-lint-agents-and-skills.mjs`.

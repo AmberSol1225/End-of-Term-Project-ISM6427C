@@ -98,6 +98,28 @@ export function lintRepo(root) {
     else if (!bya[1].includes(`knowledge/${data.name}/`) || !/prefer/i.test(bya[1])) E(p, `"Before you answer" must point at knowledge/${data.name}/ and say to prefer it over memory`);
   }
 
+  // docs/agent-brains.md must list every agent with the same name and model as its file,
+  // and each agent body must open with "You are **Name**".
+  const brainsFile = join(root, "docs/agent-brains.md");
+  if (!existsSync(brainsFile)) E("docs/agent-brains.md", "missing");
+  else {
+    const rows = new Map();
+    for (const m of readFileSync(brainsFile, "utf8").matchAll(/^\| `([a-z0-9-]+)` \| ([^|]+?) \| \**([a-z]+)\** \|(?:[^|]*\|){2} \[?`?(knowledge\/[a-z0-9-]+\/)`?/gm))
+      rows.set(m[1], { name: m[2].trim(), model: m[3], folder: m[4] });
+    for (const f of agentFiles) {
+      const slug = f.slice(0, -3), p = `.claude/agents/${f}`;
+      const { data, body } = parseFrontmatter(readFileSync(join(agentsDir, f), "utf8"));
+      const persona = /^You are \*\*([^*]+)\*\*/m.exec(body || "");
+      if (!persona) { E(p, 'body must open with "You are **<first name>**, …"'); continue; }
+      const row = rows.get(slug);
+      if (!row) { E("docs/agent-brains.md", `no row for ${slug}`); continue; }
+      if (row.name !== persona[1]) E("docs/agent-brains.md", `${slug}: name "${row.name}" but the agent file says "${persona[1]}"`);
+      if (row.model !== (data?.model || "inherit")) E("docs/agent-brains.md", `${slug}: model "${row.model}" but the agent file says "${data?.model}"`);
+      if (row.folder !== `knowledge/${slug}/`) E("docs/agent-brains.md", `${slug}: knowledge folder should be knowledge/${slug}/`);
+    }
+    for (const slug of rows.keys()) if (!agentNames.has(slug)) E("docs/agent-brains.md", `row for unknown agent ${slug}`);
+  }
+
   for (const s of skillNames) {
     const p = `.claude/skills/${s}/SKILL.md`, file = join(skillsDir, s, "SKILL.md");
     if (!existsSync(file)) { E(p, "missing SKILL.md"); continue; }

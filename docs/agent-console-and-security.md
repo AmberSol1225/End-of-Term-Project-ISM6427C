@@ -10,21 +10,21 @@ Eleven roles were required. Two more are added because this app cannot ship with
 
 | # | Agent (file slug) | Persona | Default model* | One-line job |
 |---|---|---|---|---|
-| 1 | `orchestrator` | — | opus | Runs the team: turns goals into tasks, routes each to the right expert, tracks hand-offs and decides when something is "done". |
-| 2 | `meta-agent` | — | opus | Builds and improves the other agents: writes and tunes their definition files and skills, and runs evals when an agent underperforms. |
-| 3 | `software-architect` | — | opus | Owns the system design: static site + Functions + Blobs boundaries, data contracts, folder layout and architecture decision records (ADRs). |
-| 4 | `mealdb-api-expert` | — | sonnet | Owns everything TheMealDB: the API client, normalising meals, ingredient/measure pairing, match and completeness scoring, attribution. |
-| 5 | `mobile-pwa-expert` | — | sonnet | Makes it a real phone app: manifest, icons, iOS/Android install flows, service worker and offline caching, update prompts, the Capacitor decision. |
-| 6 | `security-expert` | — | opus | Keeps secrets out of the browser and agents inside their limits: password gate, token scope, path allow-list, secret scan, CSP, rate and spend limits. |
-| 7 | `agent-console-engineer` | — | opus | Builds the Agent Console: agent listing, streaming chat and background jobs on the Claude API, and the proposal → Approve → GitHub commit pipeline, all in Netlify Functions. |
+| 1 | `orchestrator` | **Marisol** | opus | Runs the team: turns goals into tasks, routes each to the right expert, tracks hand-offs and decides when something is "done". |
+| 2 | `meta-agent` | **Ivo** | sonnet | Builds and improves the other agents: writes and tunes their definition files and skills, and runs evals when an agent underperforms. |
+| 3 | `software-architect` | **Teo** | opus | Owns the system design: static site + Functions + Blobs boundaries, data contracts, folder layout and architecture decision records (ADRs). |
+| 4 | `mealdb-api-expert` | **Basil** | sonnet | Owns everything TheMealDB: the API client, normalising meals, ingredient/measure pairing, match and completeness scoring, attribution. |
+| 5 | `mobile-pwa-expert` | **Kai** | sonnet | Makes it a real phone app: manifest, icons, iOS/Android install flows, service worker and offline caching, update prompts, the Capacitor decision. |
+| 6 | `security-expert` | **Vera** | opus | Keeps secrets out of the browser and agents inside their limits: password gate, token scope, path allow-list, secret scan, CSP, rate and spend limits. |
+| 7 | `agent-console-engineer` | **Dax** | opus | Builds the Agent Console: agent listing, streaming chat and background jobs on the Claude API, and the proposal → Approve → GitHub commit pipeline, all in Netlify Functions. |
 | 8 | `ui-designer-apple-liquid-glass` | **Sable** | sonnet | Visual designer: an Apple-style "Liquid Glass" look (translucent layers, depth, type, colour, icons, motion) turned into design tokens and CSS. |
 | 9 | `ux-designer-apple-hig` | **Wren** | sonnet | Experience designer: flows, navigation, states and accessibility following Apple's Human Interface Guidelines, adapted for a web app on iPhone and Android. |
-| 10 | `qa-engineer` | — | sonnet | Proves it works: test plans, Vitest/Playwright/axe suites, fixtures and mocks, device checks, and security tests that must fail closed. |
-| 11 | `netlify-engineer` | — | sonnet | Owns the platform: `netlify.toml`, functions config and limits, Blobs, env vars, headers and caching, deploys, previews, rollback. |
-| 12 | `frontend-engineer` | — | sonnet | **Added.** Builds the screens in semantic HTML, CSS and ES modules from Sable's and Wren's specs, including the console's chat and diff views. |
-| 13 | `restaurant-data-curator` | — | sonnet | **Added.** Builds and maintains `data/restaurants.json`: South Florida restaurants, their signature dishes, source links, and the dish → TheMealDB match. |
+| 10 | `qa-engineer` | **Prue** | sonnet | Proves it works: test plans, Vitest/Playwright/axe suites, fixtures and mocks, device checks, and security tests that must fail closed. |
+| 11 | `netlify-engineer` | **Otis** | sonnet | Owns the platform: `netlify.toml`, functions config and limits, Blobs, env vars, headers and caching, deploys, previews, rollback. |
+| 12 | `frontend-engineer` | **Inés** | sonnet | **Added.** Builds the screens in semantic HTML, CSS and ES modules from Sable's and Wren's specs, including the console's chat and diff views. |
+| 13 | `restaurant-data-curator` | **Lucía** | haiku | **Added.** Builds and maintains `data/restaurants.json`: South Florida restaurants, their signature dishes, source links, and the dish → TheMealDB match. |
 
-\* Model aliases resolve to API ids as in doc 04: `opus` → `claude-opus-5-5`, `sonnet` → `claude-sonnet-5-5`. Opus goes to roles that make high-stakes or cross-cutting decisions (planning, architecture, security, the commit pipeline, writing other agents). Sonnet goes to focused builders. Change per agent if cost or quality says so.
+\* Model aliases resolve to API ids as in doc 04: `opus` → `claude-opus-5-5`, `sonnet` → `claude-sonnet-5-5`, `haiku` → `claude-haiku-5-5`. Opus goes to the four roles where mistakes are costly (planning, architecture, security, the commit pipeline). Sonnet goes to everyday engineering and design. Haiku goes to the small, well-defined curation job. The reasons, names and personalities are in [`agent-brains.md`](agent-brains.md).
 
 **Why the two additions are really needed**
 - **frontend-engineer:** the designers produce specs and tokens; the PWA expert owns the manifest and service worker. Without this role, nobody owns turning designs into working, accessible screens, and that work is the bulk of the code.
