@@ -84,6 +84,14 @@
   [headers.values]
     Cache-Control = "no-store"
 
+# The console is linked as /console (no trailing slash). Whether "/console/*" also matches the bare path is
+# unverified, so it gets its own rule (security-expert, Wave C).
+[[headers]]
+  for = "/console"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Robots-Tag = "noindex"
+
 [[headers]]
   for = "/console/*"
   [headers.values]

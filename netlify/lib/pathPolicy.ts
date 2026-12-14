@@ -70,6 +70,10 @@ const PENDING_LEAD_DENY: DenyRule[] = [
   { re: /^public\/js\/sw-register\.js$/, reason: "service worker registration is denied (D-a, pending lead confirmation)" },
   { re: /^public\/[^/]+\.[cm]?js$/, reason: "scripts at the site root are denied: they could become root-scoped service workers (D-a, pending lead confirmation)" },
   { re: /^public\/manifest\.webmanifest$/, reason: "the web app manifest is denied (D-a, pending lead confirmation)" },
+  // The console-only stylesheet styles the diff the human reviews before Approve. Agent-written CSS there
+  // could hide diff lines (display:none on chosen rows), so a later malicious change is approved unseen.
+  // security-expert addition to D-a (Wave C). Shared app.css/tokens.css stay open: see P1.
+  { re: /^public\/css\/console\.css$/, reason: "the console stylesheet styles the review diff and is denied (D-a, pending lead confirmation)" },
   // The guardrail tests themselves: weakening them hides a later regression made by a human.
   { re: /^tests\/unit\/(pathpolicy|secretscan)\.test\.[cm]?[jt]s$/, reason: "guardrail tests are denied (pending lead confirmation)" },
 ];

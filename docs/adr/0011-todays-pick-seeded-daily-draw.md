@@ -1,7 +1,7 @@
 # 0011. Today's pick is a deterministic seeded daily draw, not popularity
 
 ## Status
-accepted (software-architect, 2026-12-14). It records the design already built in `netlify/lib/picks.ts` and `netlify/functions/today.mts` and tested in `tests/unit/picks.test.ts`; it changes no decision D1–D5.
+proposed (software-architect, 2026-12-14). It records the design already built in `netlify/lib/picks.ts` and `netlify/functions/today.mts` and tested in `tests/unit/picks.test.ts`; it changes no decision D1–D5.
 
 ## Context
 The Home screen shows one "Today's pick" and a short list of upcoming days (`GET /api/today?days=N`, `docs/api-contracts.md`). A list like this invites words such as "trending", "popular" or "top rated". We have no data that supports them. TheMealDB has no rating, review, popularity or vote fields (`docs/01-use-case-and-scoring.md` §1.2), and we collect no usage data: there are no accounts on the public site, no analytics (`secrets-and-least-privilege`: no third-party scripts) and no database other than Netlify Blobs (D1). Counting views in Blobs would add a write on every page view, a store to size and clean, and a number that a handful of visitors could steer. The pick also has to be the same for every visitor all day, cheap to compute in a 60-second function, cacheable at the CDN, and testable offline.

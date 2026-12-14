@@ -13,7 +13,12 @@ Format: Michael Nygard's ADRs (Status, Context, Decision, Consequences), at most
 | [0007](0007-build-gate-before-publish.md) | Build gate before publish | proposed (blocked by security review) |
 | [0008](0008-function-file-naming.md) | Function file naming | proposed |
 | [0009](0009-supabase-auth-replaces-console-password-gate.md) | Supabase Auth replaces the console password gate (D5) | accepted |
-| [0010](0010-bearer-token-role-check-and-auth-routes.md) | Bearer-token role check, `/api/me`, `/api/config`, supabase-js | proposed (needs security review) |
+| [0010](0010-bearer-token-role-check-and-auth-routes.md) | Bearer-token role check, `/api/me`, `/api/config`, supabase-js | proposed (security review applied; awaiting the lead) |
+| [0011](0011-todays-pick-seeded-daily-draw.md) | Today's pick is a deterministic seeded daily draw, not popularity | proposed (records the built design) |
+| [0012](0012-relative-imports-use-ts-extensions.md) | Relative imports in `netlify/` use explicit `.ts` extensions | proposed |
+| [0013](0013-dependencies-and-test-tooling.md) | Dependencies and test tooling as built (esbuild, pinned playwright, typescript) | proposed |
+
+ADR 0009 was amended by the lead on 2026-12-14: `CONSOLE_ROLES = ["super_admin"]` (CLAUDE.md D5).
 
 Security review of 0006 and 0007, and of the approve and login risks: [`../security-review-2026-12-14.md`](../security-review-2026-12-14.md).
 

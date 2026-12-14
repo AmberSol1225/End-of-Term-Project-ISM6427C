@@ -367,14 +367,42 @@ describe("S12 environment → 503 auth_unavailable before any fetch", () => {
       expect(readSupabaseEnv()).toBeNull();
     });
   }
-  it("accepts a hosted project URL with one trailing slash, and a loopback fake for e2e", () => {
+  it("accepts a hosted project URL with one trailing slash, and a loopback fake when the site itself is local (e2e)", () => {
     vi.stubEnv("SUPABASE_URL", "https://abcdefghijklmnopqrst.supabase.co/");
     expect(readSupabaseEnv()).toEqual({ supabaseUrl: "https://abcdefghijklmnopqrst.supabase.co", publishableKey: PUBLISHABLE });
+    vi.stubEnv("URL", "http://127.0.0.1:8888");
     vi.stubEnv("SUPABASE_URL", "http://127.0.0.1:54321");
     expect(readSupabaseEnv()?.supabaseUrl).toBe("http://127.0.0.1:54321");
+    vi.stubEnv("URL", "http://localhost:8888");
     vi.stubEnv("SUPABASE_URL", "http://localhost:8999");
     expect(readSupabaseEnv()?.supabaseUrl).toBe("http://localhost:8999");
   });
+
+  // Vera, Wave C item 1a: a loopback SUPABASE_URL on a deployed site is misconfiguration, never a fallback.
+  const loopbackDenied: Array<[string, Record<string, string | undefined>]> = [
+    ["site URL unset", { URL: undefined }],
+    ["site URL is the production https URL", { URL: "https://soflo.netlify.app" }],
+    ["site URL is a non-loopback http host", { URL: "http://10.0.0.5:8888" }],
+    ["CONTEXT=production even with a loopback site URL", { URL: "http://127.0.0.1:8888", CONTEXT: "production" }],
+    ["CONTEXT=deploy-preview", { URL: "http://localhost:8888", CONTEXT: "deploy-preview" }],
+    ["CONTEXT=branch-deploy", { URL: "http://localhost:8888", CONTEXT: "branch-deploy" }],
+  ];
+  for (const [name, env] of loopbackDenied) {
+    it(`rejects a loopback SUPABASE_URL when ${name} (503, no fetch)`, async () => {
+      vi.stubEnv("SUPABASE_URL", "http://127.0.0.1:54321");
+      for (const [k, v] of Object.entries(env)) {
+        vi.stubEnv(k, v as string);
+        if (v === undefined) delete process.env[k];
+      }
+      expect(readSupabaseEnv()).toBeNull();
+      const t = await mint();
+      expect(await codeOf(await requireUser(req(t)))).toEqual([503, "auth_unavailable"]);
+      expect(fakeFetch).not.toHaveBeenCalled();
+      const res = await configHandler(new Request("https://site.test/api/config"));
+      expect(res.status).toBe(503);
+      expect(((await res.json()) as { code: string }).code).toBe("config_missing");
+    });
+  }
 });
 
 describe("S13 Supabase down or slow → 503 auth_unavailable (never 401)", () => {

@@ -73,7 +73,12 @@ function loadVendor() {
   });
 }
 
-const URL_OK = /^(https:\/\/[a-z0-9]{20}\.supabase\.co|http:\/\/(127\.0\.0\.1|localhost):\d{1,5})$/;
+const HOSTED_OK = /^https:\/\/[a-z0-9]{20}\.supabase\.co$/;
+const LOOPBACK_OK = /^http:\/\/(127\.0\.0\.1|localhost):\d{1,5}$/;
+// A loopback Supabase (local dev, e2e) is only trusted when this page itself is served from loopback
+// (security-expert, Wave C item 1a). A deployed page never sends passwords to http://localhost.
+const pageIsLoopback = () => window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
+const urlOk = (u) => HOSTED_OK.test(u) || (LOOPBACK_OK.test(u) && pageIsLoopback());
 
 async function fetchConfig() {
   let res;
@@ -86,7 +91,7 @@ async function fetchConfig() {
   if (!res.ok) throw new AuthError("unavailable");
   const cfg = await res.json().catch(() => null);
   if (!cfg || typeof cfg.supabaseUrl !== "string" || typeof cfg.publishableKey !== "string") throw new AuthError("config_missing");
-  if (!URL_OK.test(cfg.supabaseUrl) || !cfg.publishableKey.startsWith("sb_publishable_")) throw new AuthError("config_missing");
+  if (!urlOk(cfg.supabaseUrl) || !cfg.publishableKey.startsWith("sb_publishable_")) throw new AuthError("config_missing");
   return cfg;
 }
 

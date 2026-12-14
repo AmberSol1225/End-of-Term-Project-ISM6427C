@@ -14,6 +14,7 @@ We will name each function file after the resource in its route, in kebab-case, 
 | `restaurants.mts` | `GET /api/restaurants`, `GET /api/restaurants/:slug` |
 | `meal.mts` | `GET /api/meal/:id` |
 | `search.mts` | `GET /api/search?q=` |
+| `today.mts` | `GET /api/today?days=` (ADR 0011) |
 | `config.mts` | `GET /api/config` (ADR 0010) |
 | `me.mts` | `GET /api/me` (ADR 0010) |
 | `agents.mts` | `GET /api/agents` |
@@ -21,9 +22,10 @@ We will name each function file after the resource in its route, in kebab-case, 
 | `agent-jobs.mts` | `POST /api/agents/:slug/jobs` |
 | `agent-job-run.mts` | `POST /api/agent-job-run` (internal, background; ADR 0006) |
 | `job-status.mts` | `GET /api/jobs/:id` |
+| `proposals-list.mts` | `GET /api/proposals?status=` |
 | `proposal.mts` | `GET /api/proposals/:id` |
 | `proposal-approve.mts` | `POST /api/proposals/:id/approve` |
 | `proposal-reject.mts` | `POST /api/proposals/:id/reject` |
 
 ## Consequences
-The docs and the skills agree, so no skill needs renaming. Approve and reject are separate files, so the function that holds `GITHUB_TOKEN` stays small and is easy to review. A new route means a new row here and in `docs/03` §3.5. The old names in `docs/03` §3.1 and `docs/04` §4.5 have been replaced. The proposed `GET /api/recipes` (example ADR 0005, which lives only in `knowledge/`) would become `recipes.mts` if accepted. Renaming a function later changes its log name, so treat renames as a contract change. On 2026-12-14 `login.mts` and `logout.mts` were removed and `config.mts` and `me.mts` added, following ADRs 0009 and 0010.
+The docs and the skills agree, so no skill needs renaming. Approve and reject are separate files, so the function that holds `GITHUB_TOKEN` stays small and is easy to review. A new route means a new row here and in `docs/03` §3.5. The old names in `docs/03` §3.1 and `docs/04` §4.5 have been replaced. The proposed `GET /api/recipes` (example ADR 0005, which lives only in `knowledge/`) would become `recipes.mts` if accepted. Renaming a function later changes its log name, so treat renames as a contract change. On 2026-12-14 `login.mts` and `logout.mts` were removed and `config.mts` and `me.mts` added, following ADRs 0009 and 0010. The Wave C review (2026-12-14) added `today.mts` and `proposals-list.mts`, which were built without a row here. `proposals-list.mts` breaks the "plural for a collection" rule (that would be `proposals.mts`, one letter from `proposal.mts`); we keep the built name, because a rename changes the log name, and we allow a `-list` suffix for a collection route whose single-item file shares the resource name.

@@ -36,7 +36,9 @@ export function githubConfig(): GitHubConfig | null {
   const branch = process.env.GITHUB_BRANCH || "main";
   const apiUrl = (process.env.GITHUB_API_URL || "https://api.github.com").replace(/\/+$/, "");
   if (!token || !REPO_RE.test(repo) || !BRANCH_RE.test(branch) || branch.includes("..")) return null;
-  if (!/^https?:\/\//.test(apiUrl)) return null;
+  // The token travels in the Authorization header: plaintext http is allowed only to a loopback mock
+  // (tests, e2e). Anything else must be https (security-expert, Wave C).
+  if (!/^https:\/\/[^\s?#@]+$/.test(apiUrl) && !/^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d{1,5})?$/.test(apiUrl)) return null;
   return { token, repo, branch, apiUrl };
 }
 
@@ -99,7 +101,7 @@ export async function getFile(
   ref: string,
 ): Promise<{ sha: string; content: string; size: number } | null> {
   const route = "GET /contents";
-  const r = await api<{ type?: string; sha?: string; size?: number; encoding?: string; content?: string } | unknown[]>(
+  const r = await api<{ type?: string; path?: string; sha?: string; size?: number; encoding?: string; content?: string } | unknown[]>(
     cfg,
     "GET",
     route,
@@ -109,6 +111,10 @@ export async function getFile(
   if (r.status !== 200) throw new GitHubError(r.status, route);
   const j = r.json;
   if (Array.isArray(j) || j.type !== "file") throw new GitHubError(422, route, "not_a_file");
+  // GitHub documents that a symlink to a file is answered with the TARGET file's content (unverified here:
+  // docs.github.com was not reachable from this session). If the answer names another path, a symlink was
+  // followed: refuse, so a link under docs/ can never read a hard-denied file (security-expert, Wave C).
+  if (typeof j.path === "string" && j.path !== path) throw new GitHubError(422, route, "not_a_file");
   if (!j.sha || !SHA_RE.test(j.sha)) throw new GitHubError(502, route, "github_bad_response");
   if ((j.size ?? 0) > 1024 * 1024 || j.encoding !== "base64" || typeof j.content !== "string") {
     throw new GitHubError(413, route, "too_large");

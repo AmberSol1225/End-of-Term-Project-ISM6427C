@@ -53,11 +53,26 @@ const STATUS: Record<DenyCode, number> = {
 //   https://<20 lowercase letters or digits>.supabase.co     (hosted project; R7)
 //   http://127.0.0.1:<port> or http://localhost:<port>       (local fake Supabase for e2e tests only)
 // The loopback form only changes WHERE the keys and the profile come from; every check still runs.
-// A loopback URL on a deployed site reaches nothing and fails closed with 503. Custom Supabase domains are
-// not accepted (format unverified, R7).
+// security-expert ruling (Wave C, item 1a): a loopback SUPABASE_URL is accepted ONLY when the site itself
+// runs on loopback (process.env.URL is http://127.0.0.1|localhost, as in netlify dev and the e2e host) and
+// the Netlify CONTEXT is not a deployed one. On a deployed site (URL https://…, or URL unset, or CONTEXT
+// production / deploy-preview / branch-deploy) it is treated as misconfigured: 503, nothing is fetched.
+// Custom Supabase domains are not accepted (format unverified, R7).
 const HOSTED_URL = /^https:\/\/[a-z0-9]{20}\.supabase\.co$/;
 const LOOPBACK_URL = /^http:\/\/(?:127\.0\.0\.1|localhost):\d{1,5}$/;
 const PUBLISHABLE_KEY = /^sb_publishable_[A-Za-z0-9_-]{1,200}$/;
+const DEPLOYED_CONTEXTS = new Set(["production", "deploy-preview", "branch-deploy"]);
+
+/** True only when this function runs for a local site (netlify dev, the e2e host), never on a deploy. */
+export function loopbackAllowed(): boolean {
+  if (DEPLOYED_CONTEXTS.has((process.env.CONTEXT ?? "").trim())) return false;
+  try {
+    const site = new URL(process.env.URL ?? "");
+    return site.protocol === "http:" && (site.hostname === "127.0.0.1" || site.hostname === "localhost");
+  } catch {
+    return false; // URL unset or unparseable: fail closed
+  }
+}
 
 export type SupabaseEnv = { supabaseUrl: string; publishableKey: string };
 
@@ -65,7 +80,7 @@ export type SupabaseEnv = { supabaseUrl: string; publishableKey: string };
 export function readSupabaseEnv(): SupabaseEnv | null {
   const rawUrl = (process.env.SUPABASE_URL ?? "").trim().replace(/\/$/, "");
   const key = (process.env.SUPABASE_PUBLISHABLE_KEY ?? "").trim();
-  if (!HOSTED_URL.test(rawUrl) && !LOOPBACK_URL.test(rawUrl)) return null;
+  if (!HOSTED_URL.test(rawUrl) && !(LOOPBACK_URL.test(rawUrl) && loopbackAllowed())) return null;
   if (!PUBLISHABLE_KEY.test(key)) return null; // refuses secret keys and legacy JWT-style keys
   return { supabaseUrl: rawUrl, publishableKey: key };
 }

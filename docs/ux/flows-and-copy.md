@@ -133,7 +133,7 @@ Every screen below fills in loading, empty, error, offline (or says why one does
 
 - Transitions 200 to 300 ms, fades only under `prefers-reduced-motion: reduce` (no zoom, slide or blur animation).
 - Focus ring `outline: 3px solid var(--accent); outline-offset: 2px`, 3:1 against all backgrounds including glass (Sable verifies).
-- Targets: aim 44x44 CSS px, floor 24x24 (SC 2.5.8). Anything between 24 and 44 needs a note in this doc; I have none.
+- Targets: aim 44x44 CSS px, floor 24x24 (SC 2.5.8). Anything between 24 and 44 needs a note in this doc. Accepted at 36 px after wave C: the small secondary controls listed in section 14.4.
 - Dish names marked `nameLang` (`es`, `ht`) get `lang` on the element holding the name.
 - Pull to refresh is an extra. Every list also has a visible "Try again" or refresh control.
 
@@ -162,7 +162,7 @@ h1  Cook a South Florida favorite
    • Signature dish #1 at Example Café (our team's pick from their menu)
    • Close match: a TheMealDB recipe with a very similar name and ingredients
    • Recipe completeness 90/100: full ingredient list, steps and a video
-   • Fresh pick: every dish gets a turn before any repeats
+   • Picked by today's draw (wave C: not "every dish gets a turn", see section 14.1 a)
  One-line "How we pick" with link "More on How it works"
 ── Section: Next few days ──────────────────────────────
  h2 Next few days   (horizontal list of 5 cards, also a vertical list at 200% zoom / 320 px)
@@ -184,9 +184,9 @@ h1  Cook a South Florida favorite
 - So the label is "Today's pick": it says "we chose it for today" and nothing more. The "Why this one" list shows the real reasons, each one a fact we hold (curated rank, match label, completeness, video, rotation). The one-line "How we pick" admits it is not a popularity contest.
 - The same words are used on How it works (section 7) so the two never disagree.
 
-**How we pick (one line, shown under the hero):** "We rotate through restaurants' signature dishes that have a close home recipe. It isn't based on popularity, because TheMealDB doesn't have any."
+**How we pick (one line, shown under the hero, wave C wording):** "We pick one signature dish a day from those with a home recipe. Dishes our team ranks higher and closer matches come up more often. It isn't based on popularity, because TheMealDB doesn't have any."
 
-**Proposed pick rule** (Basil implements, Teo confirms; I only need the outcome and the reasons to be deterministic and explainable):
+**Proposed pick rule. SUPERSEDED in wave C by the built rule in section 14.1 (a): a seeded, weighted daily draw that includes "Similar dish" matches of 0.50 or more.** Original proposal (Basil implements, Teo confirms; I only need the outcome and the reasons to be deterministic and explainable):
 1. Eligible dishes: `idMeal` is not null and match label is "Close match" (`match >= 0.75`).
 2. Stable order: sort eligible dishes by restaurant slug, then rank. Let `n` be the count.
 3. Day number: whole days since 2026-01-01 in the `America/New_York` zone (so the pick changes at midnight Eastern for everybody in South Florida).
@@ -204,8 +204,8 @@ Reasons shown are generated from the same fields: rank, match label, completenes
 | Primary button | Cook this |
 | Secondary button | Save for offline (after saving: "Saved. Remove") |
 | Disclosure button | Why this one |
-| Reasons (templates) | "Signature dish #{rank} at {Restaurant}. Our team picked it from their menu." · "Close match: a TheMealDB recipe with a very similar name and ingredients." · "Recipe completeness {n}/100: {a full ingredient list, clear steps and a video}." · "Fresh pick: every dish gets a turn before any repeats." |
-| How we pick | We rotate through restaurants' signature dishes that have a close home recipe. It isn't based on popularity, because TheMealDB doesn't have any. |
+| Reasons (wave C, built by `buildReasons`; short facts, no full sentences) | "Signature dish #{rank} at {Restaurant}" · "Close match for this dish" or "A similar dish, so read the ingredients first" · "Complete recipe with video" / "Complete recipe" / "Includes a video" · "{Cuisine} cuisine" · "Picked by today's draw" |
+| How we pick | We pick one signature dish a day from those with a home recipe. Dishes our team ranks higher and closer matches come up more often. It isn't based on popularity, because TheMealDB doesn't have any. |
 | Link after it | How picks work |
 | Section 2 h2 | Next few days |
 | Day card | {Thu, Dec 17} · {Dish} · {Restaurant} · Close match |
@@ -260,7 +260,7 @@ Row = one link: name (plain text), cuisine, city, chevron (decorative). No logos
 
 Copy: h1 "Restaurants" · search label "Search restaurants" · placeholder "Name, cuisine or city" · sort button "Sort by distance" · "Near you" h2 · county h2s.
 
-**Sort by distance.** Pressing it explains before the browser prompt: "We use your location only to sort this list on your phone. We don't send or save it." Buttons: **Use my location** / **Not now**. If denied: "Location is off. The list stays in county order." If you cannot meet "don't send": tell me and I change the sentence (Ines: distance math must be client-side from `lat`/`lng`).
+**Sort by distance (wave C: IP-derived, signed off in section 14.1 b).** The server estimates the area from the internet address for that one request (`GET /api/restaurants?sort=nearby`). There is no browser location prompt. Pressing "Sort by distance" opens a short explanation: "We estimate where you are from your internet address, only to sort this list. We don't save it." Buttons: **Sort the list** / **Not now**. Success: the list becomes one flat list under the h2 "Nearest first", each row ends with "About {n} mi", and a caption says "Distances are rough. They come from an estimate of your area." No estimate: "We couldn't tell where you are. The list stays in county order." There is no "Near you" section (opt-in only).
 
 States: Loading: 8 skeleton rows, hidden status "Loading restaurants". Empty (no search match): "No restaurants match "{query}"" / "Try a city or a cuisine, like Cuban or Miami." / **Clear search**. Empty (no data): as Home. Error: "Couldn't load restaurants" / "Check your connection and try again." / **Try again**. Offline: banner and cached list.
 
@@ -339,7 +339,7 @@ A11y: back button is a real `<button>` or link with the text "Restaurants" (not 
 
 ```
 ‹ Back                                   [ Kitchen mode ◻ ]
-h1  Ropa Vieja (TheMealDB name, linked to themealdb.com/meal/{id})
+h1  Ropa Vieja (TheMealDB name, plain text; the link is in the credit line, section 14.1 d)
 photo (large, alt = meal name, aspect-ratio set)
 "Home-cook version inspired by Ropa Vieja at Example Café"   (only with ?r&dish)
 chips:  Close match · Recipe completeness 90/100 · Category · Area
@@ -372,7 +372,7 @@ Credit: Recipe data and imagery: TheMealDB (https://www.themealdb.com/)
 | Blank measure | "Amount not listed" in muted text, before the ingredient name. We never invent a quantity or write "to taste". |
 | Measure note (under h2) | Measures are shown as TheMealDB wrote them. |
 | Steps h2 | Steps |
-| Video | Watch on YouTube (opens in a new tab). No autoplay, no embed in v1. |
+| Video (wave C, section 14.1 c) | Two buttons: **Play video here** (loads a youtube-nocookie player only after the tap; focus moves into the player) and **Watch on YouTube** (opens in a new tab). No autoplay. Nothing loads from YouTube before the tap. |
 | Source | Original recipe (opens in a new tab) |
 | Allergies disclosure | **Allergies and diets** / "TheMealDB isn't checked for allergies or diets. Read every ingredient before you cook." |
 | Credit | Recipe data and imagery: TheMealDB (https://www.themealdb.com/) (the visible text is "TheMealDB", a link, with the full sentence in the footer of the recipe) |
@@ -406,7 +406,7 @@ When on:
 
 - Ingredients are a `<ul>` of real `<input type="checkbox">` with `<label>` whose text is "measure + name" (blank measure reads "Amount not listed, salt"). Steps are `<ol>`.
 - The photo `alt` is the meal name. Ingredient thumbnails, if used, are `alt=""`.
-- Save for offline is a toggle button with `aria-pressed`; the label stays "Save for offline" and the state is in `aria-pressed` plus the visible text change. The result is announced in the status region.
+- Save for offline is an action button, **not** a toggle (wave C correction): no `aria-pressed`. The visible text and the accessible name change together, "Save for offline" then "Saved. Remove", so the name always says what pressing does. (With `aria-pressed` plus a changing label, a screen reader says "Saved. Remove, pressed", which is ambiguous.) Kitchen mode stays a real toggle: fixed label, `aria-pressed`. The result is announced in the status region.
 - The bottom bar must not hide focus: `scroll-padding-bottom` = bottom bar + tab bar.
 - External links say "(opens in a new tab)" (visually hidden text) and carry an icon of our own, not an Apple symbol.
 - Chips are text, not images. Completeness is text first; any bar graphic is `aria-hidden`.
@@ -505,7 +505,7 @@ Pick a South Florida restaurant, see its signature dishes, and open a recipe you
 - These are home-cook versions inspired by the restaurant's dish. They are not the restaurant's own recipes. We're not affiliated with the restaurants listed.
 
 **Today's pick and the next few days** (`#picks`)
-Each day the app picks one dish to feature. We choose from signature dishes that have a close home recipe, and we rotate through them so every dish gets a turn before any repeats. Everyone sees the same pick on the same day, and it changes at midnight Eastern time.
+Each day the app picks one dish to feature. We choose from signature dishes that have a home recipe (a close match or a similar dish). The pick comes from a daily draw that is the same for everyone: dishes our team ranks higher, and closer matches, come up more often, and the same dish isn't picked two days in a row. It changes at midnight Eastern time.
 It is not a "most popular" list. TheMealDB has no popularity information, and we don't track what people cook, so we can't say what's trending. "Why this one" on the card lists the real reasons we chose it.
 
 **The three labels** (`#labels`)
@@ -524,7 +524,8 @@ Tap **Save for offline** on a recipe and it stays on your phone with its photo, 
 **Privacy** (`#privacy`)
 - Browsing, searching and saving recipes needs no account and no sign-in.
 - Saved recipes and ticked ingredients stay on your device.
-- To show nearby restaurants first, our host can tell roughly where you are from your internet address. We use that to sort the list and we don't save it. If you choose "Sort by distance", the phone works out distances itself and sends nothing.
+- If you choose "Sort by distance" on the Restaurants page, our host estimates your area from your internet address for that one request. We use it to sort the list and we don't save it.
+- If you press "Play video here" on a recipe, the video loads from YouTube's privacy-enhanced player, so YouTube can see your internet address. Nothing loads from YouTube until you press it. "Watch on YouTube" opens YouTube in a new tab.
 - We don't run ads, and the app doesn't load trackers from other companies. Our host, Netlify, may keep ordinary server logs.
 - *(Wording to be confirmed by the project lead and the security expert before launch.)*
 
@@ -685,7 +686,7 @@ Sources: `docs/06-build-plan.md` P1 steps 1 to 11, `docs/security-supabase-auth.
 ### 1. Get the code and run it
 1. Open the project on GitHub: https://github.com/AmberSol1225/End-of-Term-Project-ISM6427C
 2. Make your own copy (fork) or use the repository you were given.
-3. To run it on your computer, follow the **"Run it locally"** section of the README. Use exactly the commands it lists.
+3. To run it on your computer, follow the **"Local development"** section of the README (renamed in wave C, section 14.1 f). Use exactly the commands it lists.
 Done when: the site opens on your computer and shows the restaurant list.
 
 ### 2. Set up Supabase (sign-in)
@@ -753,7 +754,7 @@ Done when: the site works again and `main` matches what's live.
 
 States/a11y: static page; headings h1 then h2 per step; numbered steps are `<ol>`; code and key names in `<code>`; each step ends with a "Done when" paragraph; no screenshots without alt text; works offline from the shell cache. The page repeats the warning not to paste secrets, in text, near any step that mentions a key.
 
-**Open points for Otis:** keep the README and this page aligned on step order (setup, Supabase, deploy, first super_admin, console, approve, rollback) and on the "Run it locally" heading name. If you rename it, tell Ines.
+**Open points for Otis:** keep the README and this page aligned on step order (setup, Supabase, deploy, first super_admin, console, approve, rollback) and on the "Local development" heading name (README line 20 today). If you rename it, tell Ines.
 
 ---
 
@@ -1131,4 +1132,116 @@ All of these use plain words and never show status codes, URLs or keys.
 - **Unverified platform facts** (marked inline): Supabase MFA method names and error code names; the Netlify "Publish deploy" button name; Screen Wake Lock support and its MDN URL; share-menu location in non-Safari iOS browsers; Google sign-in inside an installed iOS app; the exact wording for SC 3.3.8 with TOTP; Google's branding rules for the sign-in button.
 - Sources behind the HIG claims: `knowledge/ux-designer-apple-hig/docs/01` to `04` (Apple HIG Tab bars, Sheets, Loading, Alerts, Accessibility; WCAG 2.5.8). Those notes were read on 2026-12-14 by the knowledge author; I did not fetch the live Apple pages (Apple's hosts were not reachable).
 - Differences from the knowledge notes: the older nav map (Recipes and Fridge tabs, password-gated console) in `docs/01` of my folder, and the "in about a minute" in the Approve message. I followed the project docs and CLAUDE.md, as flagged above.
-- Review: I will check each built screen against this spec and against `accessibility-wcag22` in wave C.
+- Review: I will check each built screen against this spec and against `accessibility-wcag22` in wave C. (Done: section 14.)
+
+---
+
+## 14. Wave C review (Wren, 2026-12-14)
+
+Method: I read the built code and compared it with this spec. I have no shell, so I ran **nothing**: no axe, no browser, no `01-copy-and-states-lint.mjs`. Every finding below comes from reading `public/index.html`, `public/js/views/*.js`, `public/js/ui.js`, `app.js`, `router.js`, `dom.js`, `public/css/*.css`, `public/how-it-works`, `resources`, `guide`, `public/auth/*.html`, `public/js/auth-pages.js`, plus `netlify/lib/picks.ts`, `netlify/functions/restaurants.mts`, `netlify/lib/limits.ts` and `netlify.toml` for facts the copy depends on. Lead decisions kept as they are: five tabs, and the name "Agents".
+
+### 14.1 Sign-offs
+
+| | Deviation | Decision | Condition |
+|---|---|---|---|
+| a | Today's pick is a weighted seeded daily draw that includes "Similar dish" (0.50 or more) | **Accepted** | The hero chip must show "Similar dish" when it applies (it does: `pick.scores.match.label`). Copy must say "ranked higher and closer matches come up more often" and must not say "every dish gets a turn". "Why this one" needs the real reason, "Picked by today's draw". "Never appears two days in a row" is softened to "isn't picked two days in a row" because `picks.ts` says a failed recipe lookup can repeat a dish. Final strings are in 14.2. The reason "Close match to the restaurant's version" is **not** accepted (we can't know the restaurant's version; the lint bans "the restaurant's recipe"). |
+| b | "Sort by distance" uses an IP-derived location | **Accepted, with changes** | The explanation sentence is accepted word for word. "Use my location" is wrong now (nothing asks for the device location), so it becomes "Sort the list". "Location is off" is wrong, so it becomes "We couldn't tell where you are." The distance is never displayed today (`restaurantRow` ignores its second argument) and, once shown, must be rounded and prefixed "About" because an IP estimate is rough. The privacy bullet on How it works matches. |
+| c | "Play video here" (youtube-nocookie, on tap) plus "Watch on YouTube", plus a Privacy bullet | **Accepted, with changes** | Focus is lost when the Play button hides itself: move focus into the player. The privacy bullet must say YouTube can see the internet address once you press play. CSP: `frame-src https://www.youtube-nocookie.com` is already in `netlify.toml`. |
+| d | Recipe h1 is plain text, TheMealDB link in the credit line | **Accepted** | Better than my spec: focus lands on the h1 on every view change, and a link inside it would show a focus ring on a heading. The credit line must stay ("View {meal} on TheMealDB", plus the sentence with "TheMealDB" linked). |
+| e | Dish photos use `alt=""` next to a printed name | **Accepted** | Rule: `alt=""` when a printed name is next to the photo (cards, rows, thumbnails). The recipe hero and the Home hero keep `alt` = the meal name. |
+| f | README heading "Local development"; Guide links to it | **Accepted** | Checked: `README.md` line 20 is `## Local development`; the Guide link `#local-development` matches. The spec is updated. |
+| g | Mira's fallback strings and busy labels | **Accepted, 2 changed** | "Enter your password.", "Enter the six digits from your app." and "Select the key and copy it." accepted. Busy labels accepted: "Signing in…", "Creating account…", "Sending…", "Saving…", "Checking…". **Changed:** "Enter your email address." is also shown for a malformed address, so it becomes "Enter your email address, like name@example.com." **Changed:** "We sent another link." claims a link was sent, which breaks the neutral rule, so it becomes "If that address has an account, we sent another link." |
+| h | Dax: `agent_budget_used`, `too_many_jobs` | **Accepted, with a UI change** | Server strings accepted exactly. `agent_budget_used` renders as title "The daily limit for agent replies is used up" plus body "Try again tomorrow." (as specified in 11.2). `too_many_jobs` is shown today under the title "{name} couldn't answer" with a **Try again** button, which is wrong (it fails again at once). New title and no retry button, see 14.2. The server text hard-codes "Two", so it must change if the cap changes. |
+
+### 14.2 Needs: exact code changes
+
+Nothing below was applied; I may edit only this file.
+
+**Ines (`public/`)**
+
+1. `public/js/views/restaurant.js`: the back link sits below the h1 (DOM order), but the spec and the HIG put it first (top-left).
+   Current: `ctx.root.append(backLink("/restaurants", "Restaurants"), host);`
+   New: `ctx.root.prepend(backLink("/restaurants", "Restaurants")); ctx.root.append(host);`
+2. `public/js/views/recipe.js`, the "Play video here" click handler (focus is lost when the button hides).
+   Current: `videoBox.replaceChildren(h("iframe", { ...same attributes... })); b.hidden = true;`
+   New: `const frame = h("iframe", { ...same attributes... }); videoBox.replaceChildren(frame); b.hidden = true; frame.focus();`
+3. `public/css/pages.css`, SC 2.4.11 on the recipe page. The sticky `.recipe-bar` sits 80 px above the bottom and is 60 to 112 px tall, but `scroll-padding-bottom` is only about 88 px, so a focused ingredient checkbox can be scrolled to a spot **entirely behind the bar**. Add:
+   `html:has(.recipe-bar) { scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--space-4) + 7.5rem + var(--space-4)); }`
+   `@media (min-width: 900px) { html:has(.recipe-bar) { scroll-padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-4) + 7.5rem + var(--space-4)); } }`
+   `.recipe-bar .btn { padding-inline: var(--space-3); }`
+4. `public/js/views/common.js`, `saveButton` (see 5.5 correction): delete `"aria-pressed": "false"` from the `h("button", …)` call; in `paint` replace `btn.setAttribute("aria-pressed", saved ? "true" : "false");` with `btn.dataset.saved = saved ? "1" : "";`; in the click handler replace `btn.getAttribute("aria-pressed") === "true"` with `btn.dataset.saved === "1"`. The label strings stay "Save for offline" and "Saved. Remove".
+5. Sort by distance, `public/js/views/restaurants.js` and `public/js/views/home.js`:
+   - Current button text `Use my location`. New: `Sort the list`.
+   - Current `announce("Location is off. The list stays in county order.")`. New: `announce("We couldn't tell where you are. The list stays in county order.")`.
+   - After `panel.hidden = true; btn.setAttribute("aria-expanded", "false");` in the Use button handler, add `btn.focus();` (focus is lost today).
+   - Current `const miles = (km) => \`${(km * KM_TO_MI).toFixed(1)} mi\`;`. New: `const miles = (km) => \`About ${Math.max(1, Math.round(km * KM_TO_MI))} mi\`;`
+   - `restaurantRow(r)` in `home.js` ignores the distance that `restaurants.js` passes. New signature `restaurantRow(r, distance = "")` and `const meta = [r.cuisine, r.city, distance].filter(Boolean).join(" · ");`
+   - When `nearby` is true, `paint()` draws one flat `<ul>` under an h2 with text `Nearest first` (county grouping scrambles a distance sort) and a caption `Distances are rough. They come from an estimate of your area.`
+6. `public/js/ui.js`, `toast()`: a toast with actions has no Dismiss button and never closes (Undo toasts pile up; the spec says at least 10 s and dismissible).
+   Current: `if (!actions.length) el.append(h("button", … "aria-label": "Dismiss" …));` and `if (!sticky && !actions.length) { timer = setTimeout(close, 8000); … }`
+   New: add the Dismiss button when `!actions.length || !sticky`; and `if (!sticky) { timer = setTimeout(close, actions.length ? 12000 : 8000); …same pause listeners… }`. The "New version available" toast stays sticky, and "Later" is its dismiss.
+7. `public/js/views/common.js`, `saveButton` failure path: the same text is sent to `announce()` **and** to a toast inside a `role="status"` region, so it is read twice. Remove the `announce(...)` call on that path only.
+8. `public/js/views/home.js` hero: current `nameEl("h2", "hero-title", …)`. New: `nameEl("h3", "hero-title", …)` (it sits under the h2 "Today's pick"; the day cards already use h3). Same for `stateBlock` inside a section: add an optional `level` argument (default 2, pass 3 inside Home sections).
+9. `public/js/views/home.js` caption.
+   Current: `We pick one signature dish a day from those with a home recipe, using a fixed daily draw. It isn't based on popularity, because TheMealDB doesn't have any. `
+   New: `We pick one signature dish a day from those with a home recipe. Dishes our team ranks higher and closer matches come up more often. It isn't based on popularity, because TheMealDB doesn't have any. `
+10. `public/how-it-works/index.html`, `#picks`, first paragraph.
+    Current: `The choice is a fixed daily draw: dishes with a better signature rank and a closer match come up more often, and the same dish never appears two days in a row. Everyone sees the same pick on the same day, and it changes at midnight Eastern time.`
+    New: `The pick comes from a daily draw that is the same for everyone: dishes our team ranks higher, and closer matches, come up more often, and the same dish isn't picked two days in a row. It changes at midnight Eastern time.`
+11. `public/how-it-works/index.html`, `#privacy`, the video bullet.
+    Current: `If you press "Play video here" on a recipe, the video loads from YouTube's privacy-enhanced player. Nothing loads from YouTube until you do.`
+    New: `If you press "Play video here" on a recipe, the video loads from YouTube's privacy-enhanced player, so YouTube can see your internet address. Nothing loads from YouTube until you press it. "Watch on YouTube" opens YouTube in a new tab.`
+12. `public/guide/index.html`, step 6 "Done when".
+    Current: `you see the commit link and, a minute or two later, the change is live.`
+    New: `you see the commit link and, when Netlify finishes building, the change is live.` (Netlify build time is unverified, `docs/03` section 3.6.)
+13. Lower priority, do when convenient: (a) lists with `list-style: none` (`.list`, `.ingredients`, `.recipe-steps`, `.dish-grid`, `.footer-links`) lose list semantics in Safari with VoiceOver unless they carry `role="list"`; add it, at least on `ol.recipe-steps` and `ol.dish-grid` where order matters (from memory, **unverified** here). (b) Two `role="search"` landmarks can show at 1280 px and wider (header and Search page): give them `aria-label="Site search"` and `aria-label="Search page"`. (c) The Days scroller repeats the section name: change `aria-label: "Next few days"` to `"Next few days, scrolling list"`. (d) Resources `#offline-links`: wrap in a `<div role="status">` that stays in the page, or the offline note is not announced (4.1.3). (e) Dish card link name is only the dish name; optional hidden suffix `, signature dish {n}, {match label}`.
+
+**Basil (`netlify/lib/picks.ts`, `buildReasons`)**
+- Current `"Close match to the restaurant's version"`. New `"Close match for this dish"`.
+- Current `"Similar to the restaurant's version"`. New `"A similar dish, so read the ingredients first"`.
+- Add as the last item: `"Picked by today's draw"`.
+- Keep "Complete recipe with video", "Complete recipe", "Includes a video", "{Cuisine} cuisine" and "Signature dish #n at {Restaurant}" as they are. Update any unit test that asserts the old strings.
+
+**Mira (`public/js/auth-pages.js`)**
+- `FIELD.email_missing`: current `"Enter your email address."`. New `"Enter your email address, like name@example.com."`
+- Resend message in `forgotPage`: current `"We sent another link."`. New `"If that address has an account, we sent another link."`
+- Terminal states are never announced because focus is not moved. Remove `{ focus: false }` from: `showView("signed-in", { focus: false })` (loginPage), `showView(… "cancelled" : "failed", { focus: false })`, `showView("failed", { focus: false })` (three times, callbackPage), and `showView("failed", { focus: false })` (resetPage). Result: the h1 of the new state gets focus and is read.
+- `showSummary(..., { focus: false })` (offline, config failure on load) shows a box that is not announced. In `showSummary`, replace `if (focus) box.focus();` with `if (focus) box.focus(); else setStatus(\`${copy.title}. ${copy.message}\`, root);` and in `watchConnection`'s online branch add `setStatus("", root)` next to `clearSummary(root)`.
+- Optional: in `setBusy`, also call `setStatus(busy ? btn.dataset.labelBusy : "")` so the busy state is announced (a changed button label usually is not). Optional: add a **Sign out** button to the enrol view of `mfa.html` (no way out today except the brand link), and hide the "Step 1" section when there is no QR code.
+
+**Dax (`public/js/console/chat.js`, `failSend`)**
+- Add before the `SERVER_TEXT_OK` branch: `else if (code === "too_many_jobs") { addError("Two jobs are already running", "Wait for one to finish, then send your request again."); }` (no Try again button). The server string stays as it is.
+
+**Prue**
+- Add to the a11y tests: on `/recipe/:id` at 320x568, Tab through every ingredient and assert the focused element's box does not intersect `.recipe-bar` or `.tab-bar` (2.4.11). Add a 320 px and 200% text check that no tab label is clipped (see 14.5). Update any test that asserts changed strings (reasons, "Use my location", resend message, email message).
+- Extract the strings in this document into `screen-states.json` and run the copy lint once (it has not been run on any of this copy).
+
+### 14.3 Accessibility review result (WCAG 2.2 AA, by reading code)
+
+| Area | Result |
+|---|---|
+| Structure | Pass. `lang="en"` everywhere; one h1 per view; header, nav, main, footer; skip link first, target `main#main` has `tabindex="-1"`. Fix: Home hero heading level (item 8). |
+| Focus order | Pass with fixes. Recipe order is back, Kitchen mode, h1, chips, ingredients, steps, video, source, allergies, credit, then the bar (matches 5.5). Restaurant back link order: item 1. On every route change `router.js` moves focus to the h1. |
+| Focus visible | Pass. `:focus-visible` 3 px ring; whole-card links draw the ring on the card's `::after`, inset so `overflow: hidden` does not clip it. |
+| Focus not obscured (2.4.11) | Top bar: pass (`scroll-padding-top` = header + safe area + 16). Tab bar: pass for normal pages (`scroll-padding-bottom` 88 px vs a 65 px bar). **Fail on the recipe page** because of the sticky bar: item 3. Toasts can cover content but are dismissible once item 6 is done. |
+| Target size (2.5.8) | Pass. Controls are 44 px (`--tap-min`); see 14.4 for the 36 px exceptions. Ingredient rows are 44 px labels (56 in Kitchen mode). Tab bar items 44 px. |
+| Labels and names | Pass. Every input has a visible label; "Cook this" has a hidden suffix with the recipe name; Remove buttons are named "Remove {name}" (visible text is contained in the name, 2.5.3). Save for offline: fix, item 4. |
+| Status and live regions | Pass for Home, Restaurants, Search, Saved, Recipe loading (`announce()` into one `role="status"` region; skeletons are `aria-hidden`; counts debounced). Fix: duplicate announcement (item 7), auth terminal states (Mira), Resources offline note (item 13d). |
+| Language of parts (3.1.2) | Pass. `nameLang` goes onto the hero h2, day-card h3, dish-card title and link, and the "inspired by" span. Restaurant names are proper names and are not tagged. |
+| Images | Pass under the 14.1 e rule. The video iframe has a `title`; no autoplay. |
+| Motion | Pass. Smooth scrolling and all animation are off under `prefers-reduced-motion`; skeleton pulse stops. |
+| Reflow and zoom | Likely pass (viewport allows zoom, content stacks, the day scroller stacks at 360 px or less). Not measured: 14.5. |
+| Auth pages | Pass: visible labels, `autocomplete` values, paste allowed, Show password with fixed label and `aria-pressed`, field errors linked by `aria-describedby` with `aria-invalid`, "Error:" prefix in text, QR image has a text alternative (the key). Fixes under Mira. |
+| Honest wording | Pass: no "top rated", "trending", "popular" as a claim. Reasons need the fix in 14.2 (Basil). |
+
+### 14.4 Accepted size exceptions (SC 2.5.8 floor is 24 px; HIG minimum is 28 pt)
+
+At 36 px high, accepted: **Remove** on Saved rows, **Clear search**, **Sort by distance**, **Sort the list** and **Not now**, the header **Search** button, **Install app** and toast buttons (including Dismiss, 44 wide), jump chips. Footer links are 32 px high. All are at or above 24 px, none touch another target, and each has a 44 px alternative or enough spacing. Primary kitchen actions (Save, Kitchen mode, checkboxes) are 44 px or more.
+
+### 14.5 Not verified, and risks
+
+- **Not run:** axe, Playwright, the copy lint, a browser, VoiceOver, TalkBack. Everything above is from reading. Prue's wave C runs and the real-device checklist are still needed.
+- **Tab bar at 320 px and at 200% text.** "Restaurants" is the longest label. Grid tracks use `1fr` (min-content), so labels should not clip at 320 px, but at 200% text the five tabs may overflow the pill. Sable and Ines: check it. If it fails, keep all five labels and drop the label font to `--type-caption` at narrow widths before anything else.
+- **Header nav versus the 900 px breakpoint.** Nine links need about 930 px; the tab bar disappears at 900 px. Check 900 to 960 px; if the nav overflows, move both breakpoints to 960 px.
+- `html:has()` (item 3), `closedby="any"` on the install `<dialog>`, and `role="list"` for Safari are written from memory and **unverified**.
+- The knowledge note `knowledge/ux-designer-apple-hig/docs/01` still shows the old map (Recipes, Fridge tabs, password gate). I followed the project docs. Ask Ivo to refresh it.

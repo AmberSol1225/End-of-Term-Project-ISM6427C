@@ -7,23 +7,25 @@
 ```
  Phone (PWA)                        Netlify                                        Outside services
  ───────────                        ───────                                        ────────────────
- index.html, app.js  ──HTTPS──▶  CDN (static files from /public, incl. /vendor/supabase.js)
- auth/*.html, js/auth.js
+ index.html (app shell), app.js ──HTTPS──▶  CDN (static files from /public, incl. /vendor/supabase.js;
+ auth/*.html, js/auth.js                      app-shell routes rewritten to /index.html, /console/* to /console/index.html)
+ console/index.html, js/console/*
  service worker
    │  fetch /api/*  ─────────────▶ Netlify Functions (Node, TypeScript; file names per ADR 0008)
    │  (console routes add            ├─ config.mts        (anonymous: Supabase URL + publishable key)
    │   Authorization: Bearer          ├─ meal.mts / search.mts ──▶ TheMealDB (api/json/v1/{key})
-   │   <Supabase access token>)       ├─ restaurants.mts  (reads data/restaurants.json)
+   │   <Supabase access token>)       ├─ restaurants.mts / today.mts (read data/restaurants.json; lookups ──▶ TheMealDB)
    │                                  │
-   │                                  │  every route below calls requireRole() first (netlify/lib/auth.ts):
+   │                                  │  me.mts calls requireUser(); every console route calls consoleGate() =
+   │                                  │  requireRole() + Origin check first (netlify/lib/auth.ts, limits.ts):
    │                                  │    verify JWT ──────────────────▶ Supabase Auth JWKS (/auth/v1/.well-known/jwks.json, cached)
    │                                  │    read own role (user's token) ▶ Supabase REST /rest/v1/profiles (RLS)
-   │                                  ├─ me.mts           (any signed-in user: {id, email, role})
-   │                                  ├─ agents.mts       (reads bundled .claude/agents)
-   │                                  ├─ agent-chat.mts   ──stream──▶ Claude Messages API
+   │                                  ├─ me.mts           (any signed-in user: {id, email, role, aal})
+   │                                  ├─ agents.mts       (parses bundled .claude/agents, docs/agent-brains.md, knowledge titles at run time)
+   │                                  ├─ agent-chat.mts   ──stream──▶ Claude Messages API; read tools ──▶ GitHub REST (read)
    │                                  ├─ agent-jobs.mts   (creates job) ──HMAC──▶ agent-job-run.mts
-   │                                  ├─ agent-job-run.mts (background, ≤15 min; HMAC, no user token; ADR 0006) ──▶ Claude API
-   │                                  ├─ job-status.mts / proposal.mts
+   │                                  ├─ agent-job-run.mts (background, ≤15 min; HMAC, no user token; ADR 0006) ──▶ Claude API, GitHub (read)
+   │                                  ├─ job-status.mts / proposals-list.mts / proposal.mts
    │                                  └─ proposal-approve.mts ──▶ GitHub REST API (commit) / proposal-reject.mts
    │                                           │
    │                                  Netlify Blobs (jobs, proposals, counters, cache)
@@ -32,69 +34,88 @@
    │        sign up, sign in, refresh, recover, sign out   (D5 exception; no table access from the browser)
    │
    ├─ "Continue with Google": top-level redirect ──▶ Supabase /auth/v1/authorize ──▶ Google
-   │        ──▶ https://<ref>.supabase.co/auth/v1/callback ──▶ our /auth/callback.html?code=… (PKCE)
+   │        ──▶ https://<ref>.supabase.co/auth/v1/callback ──▶ our /auth/callback.html?code=… (PKCE, same tab)
+   │   email links (confirm, reset, invite) ──▶ /auth/callback.html or /auth/reset.html?token_hash=…&type=… (any tab)
    │
    └─ after an approved commit: GitHub push ──▶ Netlify continuous deployment rebuilds the site
 ```
 
 **Principle:** the browser talks to our own origin, with one narrow exception (D5, ADR 0009). supabase-js may call **Supabase Auth only** (`https://<ref>.supabase.co/auth/v1/*`), and the browser is redirected to Google and back during "Continue with Google". The browser never reads or writes Supabase tables. It learns its role from `GET /api/me`. TheMealDB, Claude and GitHub are called only from functions. Every secret (Anthropic key, GitHub token, `INTERNAL_SECRET`, TheMealDB premium key if any) lives in **Netlify environment variables** and is read only inside functions with `process.env.NAME`. The Supabase URL and **publishable** key are public by design. They are also set as env vars and reach the browser through `GET /api/config`. **The Supabase secret key and the legacy `service_role` key are never used** (ADR 0009).
 
-**Public recipes never depend on Supabase.** `/api/restaurants`, `/api/meal`, `/api/search` and the recipe pages are anonymous and never call Supabase. If Supabase is down or paused (Free tier, ADR 0009), only sign-in and the console stop working, and they fail closed.
+**Public recipes never depend on Supabase.** `/api/restaurants`, `/api/meal`, `/api/search`, `/api/today` and the recipe pages are anonymous and never call Supabase. If Supabase is down or paused (Free tier, ADR 0009), only sign-in and the console stop working, and they fail closed.
 
-## 3.2 Suggested repository layout
+## 3.2 Repository layout (as built, Wave C review 2026-12-14)
 
 ```
-/public                 static site (index.html, css, js, manifest.webmanifest, sw.js, icons/)
+/public                 static site: index.html (app shell), offline.html, manifest.webmanifest, sw.js, css/, icons/
+  how-it-works/ resources/ guide/   real static pages (no router)
   auth/login.html         email + password sign-in, "Continue with Google", links to register/forgot
   auth/register.html      sign up (email + password)
   auth/forgot.html        request a reset email
-  auth/reset.html         set a new password after the reset link (PKCE code → session → updateUser)
-  auth/callback.html      OAuth and email-confirmation return page (PKCE code exchange), then go to / or the console
-  js/auth.js              the only module that touches supabase-js: getClient() from /api/config, signIn/Up/Out,
-                          resetPassword, authFetch() that adds the Bearer token and retries once after a refresh
+  auth/reset.html         set a new password: token_hash link (verifyOtp) or same-tab ?code= (exchangeCodeForSession), then updateUser
+  auth/callback.html      OAuth and email-confirmation return page, then /, /auth/mfa.html or /console (from /api/me)
+  auth/mfa.html           TOTP enrol and challenge (console role needs aal2)
+  console/index.html      the Agent Console page (served for /console/* by a rewrite)
+  js/app.js, router.js, api.js, views/*   public app shell: client router, same-origin GET /api/* only
+  js/auth.js              the only module that touches supabase-js: getClient() from /api/config, sign in/up/out,
+                          resetPassword, verifyEmailLink(), exchangeCode(), MFA, authFetch() (Bearer, one refresh retry)
+  js/auth-pages.js        controllers for the auth/*.html pages
+  js/console/*            console client (gate, agents, chat, proposals); imports ../auth.js
   vendor/supabase.js      supabase-js UMD bundle copied at build time (git-ignored, hard-denied to the console; ADR 0010)
-/netlify/functions      one .mts file per function (modern Request/Response signature)
-/netlify/lib            shared helpers: auth.ts (jose token verify + profile fetch + role check), roles.ts (CONSOLE_ROLES,
-                        KNOWN_ROLES), rateLimit.ts, mealdb.ts,
-                        scoring.ts, pathPolicy.ts
+/netlify/functions      one .mts file per function (modern Request/Response signature; names per ADR 0008)
+/netlify/lib            shared helpers: http.ts (json/error helpers, Origin check, body cap), auth.ts (jose verify + profile
+                        read + role check), roles.ts (KNOWN_ROLES, CONSOLE_ROLES), limits.ts (consoleGate, counters, job slots,
+                        HMAC), blobs.ts, agents.ts (runtime agent parser), claude.ts (tool loop), github.ts, pathPolicy.ts,
+                        secretScan.ts, diff.ts, mealdb.ts, scoring.ts, restaurants-data.ts, picks.ts (ADR 0011)
 /data/restaurants.json  curated restaurant → dishes → idMeal mapping (see doc 1)
-/.claude/agents/*.md    the agent team (read by the Agent Console)
-/scripts/copy-vendor.mjs   build step: copy node_modules/@supabase/supabase-js/dist/umd/supabase.js → public/vendor/ (reads no env)
-/tests                  vitest unit tests + playwright e2e
+/.claude/agents/*.md    the agent team (parsed at run time by the Agent Console; no build script, no agents.json)
+/scripts/copy-vendor.mjs   the only build step: copy node_modules/@supabase/supabase-js/dist/umd/supabase.js → public/vendor/ (reads no env)
+/scripts/validate-data.mjs CI check of data/restaurants.json; /scripts/make-icons.mjs renders icons (dev only)
+/tests                  unit/ (Vitest), e2e/ (own runner on the playwright library, ADR 0013), fakes/, fixtures/
 netlify.toml
 ```
 
-Auth pages are separate HTML documents rather than client-router views. Supabase redirects to real URLs (`/auth/callback.html`, `/auth/reset.html`), so they must load without the router. This also keeps supabase-js off the public recipe pages entirely. The console views (`js/views/console/*`) load `js/auth.js` with a dynamic `import()` only when the console opens.
+The public app is one HTML shell with a small client router. Its routes (`/restaurants`, `/restaurants/:slug`, `/recipe/:id`, `/search`, `/saved`) are real URLs, so `netlify.toml` rewrites each of them (status 200, not a redirect) to `/index.html`, and `/console/*` to `/console/index.html`. There is no catch-all rewrite, so an unknown path still returns 404. Auth pages are separate HTML documents rather than router views. Supabase redirects to real URLs (`/auth/callback.html`, `/auth/reset.html`), so they must load without the router. This also keeps supabase-js off the public recipe pages entirely: only the auth pages and the console page load `js/auth.js`, which injects `/vendor/supabase.js` when first used.
 
 A framework is optional. Plain HTML/CSS/ES modules keep the build trivial and the service worker easy to reason about. Vite is a reasonable step up if the team wants components.
 
-### `netlify.toml` sketch
+### `netlify.toml` (abridged from the built file; the file itself is the source of truth)
 
 ```toml
 [build]
   publish = "public"
-  command = "node scripts/copy-vendor.mjs"
-  # ADR 0007 (proposed, blocked by security review) would make the build a gate:
-  # command = "node scripts/validate-data.mjs && npm run test:unit"
+  command = "node scripts/copy-vendor.mjs"   # tests run in CI, not here (ADR 0007, option B)
+
+[build.environment]
+  NODE_VERSION = "22"
 
 [functions]
   directory = "netlify/functions"
-  # Bundle the agent definitions and data so functions can read them at runtime
-  included_files = [".claude/agents/**", "data/**"]
+  node_bundler = "esbuild"
+  # Read at run time: agent list (no generated agents.json), restaurant data, knowledge titles
+  included_files = [".claude/agents/**", "knowledge/*/docs/**", "knowledge/*/examples/README.md",
+                    "docs/agent-brains.md", "data/**"]
+
+# App-shell rewrites (200), no catch-all: /restaurants, /restaurants/*, /recipe/*, /search, /saved → /index.html;
+# /console/* → /console/index.html
+[[redirects]]
+  from = "/recipe/*"
+  to = "/index.html"
+  status = 200
 
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; img-src 'self' https://www.themealdb.com data:; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://<ref>.supabase.co; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' https://www.themealdb.com data:; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://<ref>.supabase.co; form-action 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Content-Type-Options = "nosniff"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"
 
-[[headers]]
-  for = "/sw.js"
-  [headers.values]
-    Cache-Control = "no-cache"
+# Cache-Control: no-cache for /sw.js and /manifest.webmanifest; public, max-age=3600, must-revalidate for /vendor/*;
+# no-store (+ X-Robots-Tag noindex for /console/*) for /auth/* and /console/*.
 ```
+
+`included_files` bundles every listed file with **every** function, the public ones included. Those files hold no secrets (agent prompts, knowledge notes, curated data), and functions never serve them raw: `GET /api/agents` returns titles only (doc 04 §4.2).
 
 **Notes from netlify-engineer (2026-12-14).** `docs.netlify.com` was not reachable from this session (the network proxy refused it), so nothing below was re-fetched today. Items marked "knowledge note" come from `knowledge/netlify-engineer/docs/`, which quotes the official pages as read on 2026-12-14. Items marked "unverified" must be checked before `netlify.toml` is created.
 
@@ -147,15 +168,18 @@ export const config: Config = {
 
 | Name | Used by | Secret? |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | agent-chat, agent-job-run | **yes** |
-| `GITHUB_TOKEN` (fine-grained PAT, this repo only; ADR 0004) | agent-job-run (read tools), proposal-approve | **yes** |
-| `GITHUB_REPO` = `AmberSol1225/End-of-Term-Project-ISM6427C`, `GITHUB_BRANCH` = `main` | agent-job-run, proposal-approve | no |
+| `ANTHROPIC_API_KEY` | agent-chat, agent-job-run (`netlify/lib/claude.ts`) | **yes** |
+| `GITHUB_TOKEN` (fine-grained PAT, this repo only; ADR 0004) | agent-chat and agent-job-run (read tools), proposal-approve (commit) (`netlify/lib/github.ts`) | **yes** |
+| `GITHUB_REPO` = `AmberSol1225/End-of-Term-Project-ISM6427C`, `GITHUB_BRANCH` = `main` | same as `GITHUB_TOKEN` | no |
 | `SUPABASE_URL` (`https://<ref>.supabase.co`) | config, me, every console function (via `netlify/lib/auth.ts`); ADR 0009/0010 | no (public by design) |
 | `SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_…`) | config, me, every console function | no: Supabase calls it "safe to expose online"; access is limited by RLS |
 | `INTERNAL_SECRET` (32+ random bytes, used for nothing else) | agent-jobs (signs), agent-job-run (verifies); ADR 0006 | **yes** |
-| `MEALDB_API_KEY` (default `1`) | meal, search | yes if premium |
-| `CLAUDE_DAILY_TOKEN_BUDGET` | agent-chat, agent-job-run | no |
-| `MAX_APPROVALS_PER_DAY` (default `10`, Free plan; ADR 0003) | proposal-approve | no |
+| `MEALDB_API_KEY` (default `1`) | meal, search, restaurants, today (`netlify/lib/mealdb.ts`) | yes if premium |
+| `CLAUDE_DAILY_TOKEN_BUDGET` (default 1,000,000) | agent-chat, agent-jobs, agent-job-run (`netlify/lib/limits.ts`) | no |
+| `MAX_APPROVALS_PER_DAY` (default `10`, at most 100; Free plan; ADR 0003) | proposal-approve, proposal, proposals-list | no |
+| `URL` (set by Netlify) | Origin check (`netlify/lib/http.ts`), job trigger URL fallback | no |
+
+**Test-only overrides that must never be set on the production site:** `MEALDB_BASE_URL` (TheMealDB base), `GITHUB_API_URL` (GitHub API base) and `CONSOLE_FILES_ROOT` (where the agent files are read from). They exist so the e2e host can point functions at local fakes. As built, `GITHUB_API_URL` accepts any `http://` or `https://` URL, so a wrong value would send `GITHUB_TOKEN` to that host, in clear text if `http://`; security-expert is asked to restrict it to `https://api.github.com` or a loopback address, the way `SUPABASE_URL` is restricted (Wave C review).
 
 Names only: values are set in the Netlify UI (mark the secret ones as secret) and never written in `netlify.toml`, the repo, logs or docs. Variables set in `netlify.toml` do not reach functions and would override UI values for builds.
 
@@ -174,14 +198,15 @@ Netlify Blobs is a zero-config key/value store, usable from Functions, Edge Func
 - **Limits:** store name ≤ 64 bytes, key ≤ 600 bytes, cannot start with `/`, object ≤ 5 GB, metadata ≤ 2 KB.
 - Data is encrypted at rest. Still never store raw secrets or passwords there.
 
-Planned stores:
+Stores (as built: `STORES` in `netlify/lib/blobs.ts`; the record types there are the source of truth):
 
 | Store | Key | Value |
 |---|---|---|
-| `agent-jobs` | `jobId` | `{status: queued/running/paused/done/error, agent, input, progress[], checkpoint?, resultText, proposalId?, createdBy, createdAt, updatedAt}` (`createdBy` = Supabase user id; ADR 0010) |
-| `proposals` | `proposalId` | `{agent, model, summary, files:[{path, content, baseSha}], status: pending/approving/committed/rejected/stale, commitSha?, error?, createdAt, decidedAt, decidedBy?}` (`decidedBy` = Supabase user id; never written into commit messages) |
-| `counters` | `tokens:{yyyy-mm-dd}`, `approvals:{yyyy-mm-dd}` (all UTC) | numbers, for spend and the daily approval cap (`MAX_APPROVALS_PER_DAY`, ADR 0003). Update with `onlyIfNew` / `onlyIfMatch` so concurrent requests cannot overshoot. |
-| `meal-cache` | `lookup:{idMeal}` | normalised meal JSON (optional; CDN caching may be enough) |
+| `agent-jobs` | `jobId` (UUID) | `{id, status: queued/running/paused/done/error, agent, model, input, progress[], checkpoint?, resultText, proposalIds[], error?, pausedReason?, resumedFrom?, resumedBy?, usage?, createdBy, createdAt, startedAt?, finishedAt?, updatedAt}` (`createdBy` = Supabase user id; ADR 0010) |
+| `proposals` | `proposalId` (UUID) | `{id, agent, agentName, model, title, summary, source, files:[{path, before, after, baseSha}], baseCommitSha, status: pending/approving/committed/rejected/stale/failed, attempt?, candidateCommitSha?, commitSha?, commitUrl?, error?, createdBy, createdAt, updatedAt, decidedAt?, decidedBy?}` (`decidedBy` = Supabase user id; never written into commit messages) |
+| `counters` | `tokens:{yyyy-mm-dd}`, `approvals:{yyyy-mm-dd}` (all UTC), plus the running-job slots (at most 2) | numbers, for spend and the daily approval cap (`MAX_APPROVALS_PER_DAY`, ADR 0003). Update with `onlyIfNew` / `onlyIfMatch` so concurrent requests cannot overshoot. |
+
+`meal-cache` was planned and is **not built**: CDN caching (`Cache-Control: public, max-age=300`) is enough so far. Adding it later needs no ADR beyond a row here, because it holds only public recipe data.
 
 **Removed by ADR 0009:** the `sessions` store and the `login:{ip}:{hour}` counters. Supabase holds sessions, and its own per-IP limits cover sign-in. User accounts and roles live in Supabase (`auth.users` and `public.profiles`), not in Blobs. Blobs stay the only database for **app** state (D1).
 

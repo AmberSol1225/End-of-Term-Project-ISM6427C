@@ -78,6 +78,8 @@ describe("S20 and D-a paths (D-a pending lead confirmation; enforced now, fail c
     "public/js/console-approve.js",
     "public/reset-password.html",
     "public/manifest.webmanifest",
+    "public/css/console.css",
+    "PUBLIC/CSS/Console.CSS",
     "public/js/sw-register.js",
     "public/evil-sw.js",
     "public/worker.mjs",

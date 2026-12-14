@@ -2,6 +2,7 @@
 
 ## Status
 accepted (project lead, 2026-12-14; decision D5 in `docs/README.md`). Supersedes the password-gate part of ADR 0003. Contract details: ADR 0010.
+Amended by the project lead (2026-12-14, recorded in CLAUDE.md D5): only `super_admin` may use the console, so `CONSOLE_ROLES = ["super_admin"]`. `admin` stays a known role with no console access. The sentence in the Decision below that gave both roles is kept for the record and marked.
 
 ## Context
 ADR 0003 gave the Agent Console our own gate: one shared password (scrypt hash in `CONSOLE_PASSWORD_HASH`), a signed `__Host-` cookie (`SESSION_SECRET`), a `sessions` Blobs store and a login lockout counter. The lead now wants named user accounts: email and password sign-up, log in, log out, forgot password, and "Continue with Google". Only an elevated role may open the Agents page, chat with agents or Approve. A shared password cannot say who approved a commit, cannot be revoked for one person, and its hashing, lockout and reset flows are code we would have to write and secure ourselves.
@@ -11,7 +12,7 @@ Supabase Auth is a hosted service. It handles email and password accounts, passw
 ## Decision
 We will use Supabase Auth for every sign-in and delete our own password gate. We will use only the project URL and the **publishable key**. The secret key and the legacy `service_role` key will never be created for this app, set as env vars or committed.
 
-Roles live in `public.profiles`. Each row has one user id, from `auth.users`, and one `role`, which defaults to `user`. RLS lets a user read only their own row, and no user can change their own role. The SQL is in `docs/security-supabase-auth.md` (security-expert). The roles allowed into the console are one constant, `CONSOLE_ROLES = ["super_admin", "admin"]`, in `netlify/lib/roles.ts`. Roles are changed only by the lead in the Supabase SQL editor. The app has no role-management screen.
+Roles live in `public.profiles`. Each row has one user id, from `auth.users`, and one `role`, which defaults to `user`. RLS lets a user read only their own row, and no user can change their own role. The SQL is in `docs/security-supabase-auth.md` (security-expert). The roles allowed into the console are one constant, `CONSOLE_ROLES`, in `netlify/lib/roles.ts` (originally `["super_admin", "admin"]`; amended to `["super_admin"]`, see Status). Roles are changed only by the lead in the Supabase SQL editor. The app has no role-management screen.
 
 Every console function will verify the bearer access token and read the role from `profiles` on every request. It reads the role through a publishable-key client that carries the user's token, so RLS applies. It never reads the role from `user_metadata` or `app_metadata` (ADR 0010).
 
