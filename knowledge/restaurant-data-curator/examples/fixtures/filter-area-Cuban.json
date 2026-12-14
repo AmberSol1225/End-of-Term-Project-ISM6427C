@@ -1,0 +1,4 @@
+{
+ "_note": "Exact response of https://www.themealdb.com/api/json/v1/1/filter.php?a=Cuban on 2026-12-14: the area is LISTED but has no meals.",
+ "meals": null
+}

@@ -1,0 +1,7 @@
+HANDOFF
+Status: done
+Summary: Added filterByIngredient(name) and toSummary(meal) to netlify/lib/mealdb.mjs. Ingredient names are lower-cased and spaces become underscores, as TheMealDB expects.
+Changed files: netlify/lib/mealdb.mjs: filterByIngredient, toSummary; tests/unit/mealdb.test.mjs: 4 new cases
+Verified by: node --test tests/unit/mealdb.test.mjs -> 11 passed
+Needs from others: none
+Risks / open questions: none

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c44536">
+  <title>Sabor Home</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: env(safe-area-inset-top) 16px 16px; }
+    [hidden] { display: none !important; }
+    #ios-help { display: none; }
+    @media (display-mode: browser) { #ios-help.is-ios { display: block; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Sabor Home</h1>
+    <p id="status">Restaurants near you</p>
+    <button id="install" hidden>Install app</button>
+    <section id="ios-help" aria-labelledby="ios-help-title">
+      <h2 id="ios-help-title">Add to Home Screen</h2>
+      <ol><li>Tap the Share button.</li><li>Choose <strong>Add to Home Screen</strong>.</li><li>Tap <strong>Add</strong>.</li></ol>
+    </section>
+  </main>
+  <script type="module" src="/install.js"></script>
+</body>
+</html>

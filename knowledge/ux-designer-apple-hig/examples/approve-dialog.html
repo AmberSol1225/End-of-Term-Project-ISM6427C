@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approve flow prototype</title>
+<style>
+  body { font: 1.0625rem/1.45 system-ui, sans-serif; margin: 16px; }
+  button { min-height: 44px; min-width: 44px; padding: 0 16px; font: inherit; border-radius: 12px; border: 1px solid #767b80; background: #fff; }
+  .primary { background: #0b6e69; color: #fff; border-color: #0b6e69; }
+  dialog { border: 0; border-radius: 16px; max-width: 22rem; padding: 20px; }
+  dialog::backdrop { background: rgb(0 0 0 / .4); }
+  .buttons { display: flex; gap: 12px; justify-content: flex-end; margin-top: 16px; }
+  @media (prefers-reduced-motion: no-preference) { dialog[open] { animation: fade 150ms ease-out; } }
+  @keyframes fade { from { opacity: 0 } }
+</style>
+</head>
+<body>
+<article aria-labelledby="p-title">
+  <h2 id="p-title">Update Versailles dish list</h2>
+  <p>2 files · +14 −3</p>
+  <button id="approve" class="primary">Approve…</button>
+  <p id="status" role="status" aria-live="polite"></p>
+</article>
+
+<dialog id="confirm" aria-labelledby="c-title" aria-describedby="c-msg">
+  <h2 id="c-title" tabindex="-1">Publish 2 file changes to the live app?</h2>
+  <p id="c-msg">This commits to main and the site redeploys in about a minute. 7 of 10 approvals left today.</p>
+  <form method="dialog" class="buttons">
+    <button value="cancel">Cancel</button>
+    <button value="publish" class="primary">Publish</button>
+  </form>
+</dialog>
+<script>
+  const dlg = document.getElementById("confirm"), opener = document.getElementById("approve"), status = document.getElementById("status");
+  opener.addEventListener("click", () => { dlg.showModal(); document.getElementById("c-title").focus(); }); // no default button
+  dlg.addEventListener("close", () => {
+    opener.focus();
+    if (dlg.returnValue === "publish") status.textContent = "Published · commit abc1234 · deploy started";
+    dlg.returnValue = "";
+  });
+</script>
+</body>
+</html>

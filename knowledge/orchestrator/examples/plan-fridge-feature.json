@@ -1,0 +1,24 @@
+{
+  "goal": "Ship the 'What's in my fridge' screen on the free TheMealDB key",
+  "tasks": [
+    { "id": "adr", "owner": "software-architect", "task": "Accept or revise ADR 0005 for GET /api/recipes?i=",
+      "mayChange": ["docs/adr/0005-ingredient-recipes-endpoint.md", ".claude/skills/architecture-and-adrs/SKILL.md"], "dependsOn": [],
+      "doneWhen": "ADR status accepted by the lead; contract table updated" },
+    { "id": "design", "owner": "ui-designer-apple-liquid-glass", "task": "Visual spec for ingredient chips and result cards",
+      "mayChange": ["public/css/fridge.css"], "dependsOn": [], "doneWhen": "tokens only; contrast check passes" },
+    { "id": "flow", "owner": "ux-designer-apple-hig", "task": "Flow, states and copy for the fridge screen",
+      "mayChange": ["docs/ux/fridge.md"], "dependsOn": [], "doneWhen": "loading/empty/error/offline states and copy written" },
+    { "id": "fn", "owner": "netlify-engineer", "task": "Function for /api/recipes with rate limit and cache",
+      "mayChange": ["netlify/functions/recipes.mjs"], "dependsOn": ["adr"], "doneWhen": "contract shape; null -> []; 400/502 bodies" },
+    { "id": "lib", "owner": "mealdb-api-expert", "task": "filterByIngredient + normalise to {id,name,image}",
+      "mayChange": ["netlify/lib/mealdb.mjs", "tests/unit/mealdb.test.mjs"], "dependsOn": ["adr"], "doneWhen": "unit tests on recorded fixtures pass" },
+    { "id": "ui", "owner": "frontend-engineer", "task": "Build the fridge screen",
+      "mayChange": ["public/fridge.html", "public/js/fridge.mjs"], "dependsOn": ["design", "flow", "fn", "lib"], "doneWhen": "matches spec; textContent only" },
+    { "id": "sec", "owner": "security-expert", "task": "Review the new function (input limits, rate limit, no key leaks)",
+      "mayChange": [], "dependsOn": ["fn", "lib"], "doneWhen": "HANDOFF status done with no blocking findings" },
+    { "id": "qa", "owner": "qa-engineer", "task": "Playwright + axe on phone viewports, offline case",
+      "mayChange": ["tests/e2e/fridge.spec.mjs"], "dependsOn": ["ui", "sec"], "doneWhen": "all tests pass with --trace off" },
+    { "id": "a11y", "owner": "ux-designer-apple-hig", "task": "Accessibility review of the built screen",
+      "mayChange": [], "dependsOn": ["ui"], "doneWhen": "no blocking findings" }
+  ]
+}

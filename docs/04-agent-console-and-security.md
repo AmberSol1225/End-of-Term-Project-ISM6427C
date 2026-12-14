@@ -121,7 +121,7 @@ Define `propose_changes` with `strict: true` and `additionalProperties: false`, 
 2. **Re-validate every file (the server-side guardrail):**
    - Normalise the path. Reject absolute paths, `..`, backslashes, `%2e`-style encodings, empty segments, symlinks.
    - **Allow-list** (glob, deny by default): `public/**`, `data/restaurants.json`, `docs/**`, `tests/**`.
-   - **Hard deny, even if the allow-list is widened later:** `netlify.toml`, `netlify/**` (functions, so agents cannot weaken their own guardrails), `.claude/**` (agents cannot rewrite themselves), `.github/**`, `package.json`, lockfiles, `scripts/**`, `.env*`, any dotfile at the root.
+   - **Hard deny, even if the allow-list is widened later:** `netlify.toml`, `netlify/**` (functions, so agents cannot weaken their own guardrails), `.claude/**` (agents cannot rewrite themselves), `knowledge/**` (agents cannot rewrite the reference notes they are told to prefer over memory), `.github/**`, `package.json`, lockfiles, `scripts/**`, `.env*`, any dotfile at the root.
    - At most 10 files per proposal and 100 KB per file; UTF-8 text only.
    - **Secret scan:** reject content matching key patterns (`sk-ant-`, `github_pat_`, `ghp_`, `-----BEGIN`, long high-entropy strings).
 3. **Conflict check:** for each file, the current blob `sha` on the branch must equal the proposal's `baseSha`. If not, mark the proposal `stale` and ask the agent to redo it.

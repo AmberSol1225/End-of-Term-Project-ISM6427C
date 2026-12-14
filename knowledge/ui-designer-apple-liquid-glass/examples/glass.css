@@ -1,0 +1,32 @@
+/* The glass material with every fallback the HIG and our accessibility rules need. */
+.glass {
+  background: var(--glass-regular-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--glass-border);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: var(--glass-regular-fallback); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: var(--glass-regular-fallback); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  .glass { background: var(--glass-regular-fallback); backdrop-filter: none; -webkit-backdrop-filter: none;
+           border: 2px solid var(--text); }
+}
+@media (forced-colors: active) {
+  .glass { background: Canvas; border: 1px solid CanvasText; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tab { transition: background-color 160ms ease-out; }
+}
+
+/* Tab bar */
+.tabbar { position: fixed; inset: auto 0 0 0; display: grid; grid-template-columns: repeat(4, 1fr);
+          padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); font-family: var(--font-sans); }
+.tab { min-height: var(--tap-min); min-width: var(--tap-min); display: grid; place-items: center; gap: 2px;
+       color: var(--text); text-decoration: none; font-size: var(--type-caption); font-weight: 600; border-radius: var(--radius-pill); }
+.tab[aria-current="page"] .tab-icon { background: var(--accent); color: var(--on-accent); border-radius: var(--radius-pill); }
+.tab-icon { width: 44px; height: 28px; display: grid; place-items: center; }
+.tab:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }

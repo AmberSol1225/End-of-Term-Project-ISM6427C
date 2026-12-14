@@ -35,6 +35,7 @@ Then: responsibilities, how to work, what to hand back.
 - Model: opus for orchestrator, meta-agent, software-architect, security-expert, agent-console-engineer; sonnet for the rest.
 - Keep system prompts short and specific; put reusable knowledge in skills, not in agent bodies.
 - Never put secrets, tokens or env values in an agent file. The repo may be public.
+- Every agent has `knowledge/<name>/docs/` (sourced reference notes) and `knowledge/<name>/examples/` (worked examples that were run). Its body has a `## Before you answer` section, right after the persona, telling it to read that folder first and prefer it over memory. Check all of this with `node knowledge/meta-agent/examples/01-lint-agents-and-skills.mjs`.
 
 ## Agent Console parsing
 `scripts/build-agents.mjs` reads `.claude/agents/*.md`, takes `name`, `model` (resolved: opus → `claude-opus-5-5`, sonnet → `claude-sonnet-5-5`, haiku → `claude-haiku-5-5`, inherit/missing → `claude-opus-5-5`), `description` and the body's first paragraph (personality), and writes `public/agents.json`. The body (system prompt) is read at runtime by functions from `included_files`, never shipped to the browser. `tools`, `skills` and `disallowedTools` are Claude Code concepts; the console gives every agent the same fixed tool set (`claude-api`).

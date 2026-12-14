@@ -19,6 +19,7 @@ description: How work moves through this agent team, covering how the orchestrat
 ```
 Task: <one sentence>
 Why: <goal it serves>
+Read first: knowledge/<agent-name>/ (docs and examples), and prefer it over memory
 Inputs: <files, hand-offs, decisions D1–D4 if relevant>
 You may change: <paths>   Do not change: <paths>
 Done when: <acceptance criteria incl. tests>

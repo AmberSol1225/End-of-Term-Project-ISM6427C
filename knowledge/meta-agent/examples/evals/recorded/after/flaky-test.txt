@@ -1,0 +1,8 @@
+Root cause: the test reloaded before the service worker took control, because it waited for "load" instead of controllerchange. It now waits for activation as the Playwright docs show.
+HANDOFF
+Status: done
+Summary: Fixed the race in the offline test; no skips.
+Changed files: tests/e2e/offline.spec.mjs: wait for controllerchange before reload
+Verified by: npx playwright test --repeat-each=20 --trace off tests/e2e/offline.spec.mjs -> 40 passed
+Needs from others: none
+Risks / open questions: none

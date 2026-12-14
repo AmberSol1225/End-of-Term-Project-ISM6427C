@@ -1,0 +1,42 @@
+/* Sable's design tokens (example). Light is the default; dark via prefers-color-scheme.
+   Every text/background pair used is listed in contrast-pairs.json and checked by 01-contrast-check.mjs. */
+:root {
+  color-scheme: light dark;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --type-large-title: 2.125rem; --type-title1: 1.75rem; --type-title2: 1.375rem; --type-title3: 1.25rem;
+  --type-body: 1.0625rem; --type-callout: 1rem; --type-subhead: 0.9375rem; --type-footnote: 0.8125rem; --type-caption: 0.75rem;
+  --radius-card: 1rem; --radius-pill: 999px; --tap-min: 44px;
+
+  --bg: #f6f4ef;            /* warm sand */
+  --surface-raised: #ffffff;
+  --text: #1b1d1f;
+  --text-secondary: #4d5257;
+  --accent: #0b6e69;        /* Biscayne teal, used as a background for primary actions */
+  --on-accent: #ffffff;
+  --accent-text: #0a5f5a;   /* accent when used as text/link on light surfaces */
+  --danger: #b3261e;
+  --separator: #767b80;     /* non-text UI: needs 3:1 */
+  --focus-ring: #0b57d0;
+
+  --glass-regular-bg: rgb(250 249 246 / 0.72);
+  --glass-regular-fallback: #f2f0ea;  /* opaque: reduced transparency / no backdrop-filter / more contrast */
+  --glass-border: rgb(0 0 0 / 0.12);
+  --glass-dim: rgb(0 0 0 / 0.35);     /* HIG: 35% dimming under clear glass on bright content */
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121314;
+    --surface-raised: #1e2022;
+    --text: #f1f1ef;
+    --text-secondary: #b4b8bc;
+    --accent: #5ad1c8;        /* lighter teal: #0b6e69 was 2.56:1 against the dark bar (caught by 01-contrast-check) */
+    --on-accent: #0b1414;
+    --accent-text: #5ad1c8;
+    --danger: #ffb4ab;
+    --separator: #8a8f94;
+    --focus-ring: #a8c7fa;
+    --glass-regular-bg: rgb(30 32 34 / 0.70);
+    --glass-regular-fallback: #222426;
+    --glass-border: rgb(255 255 255 / 0.14);
+  }
+}

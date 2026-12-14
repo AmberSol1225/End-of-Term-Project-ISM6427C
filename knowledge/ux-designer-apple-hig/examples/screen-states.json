@@ -1,0 +1,36 @@
+{
+  "screens": {
+    "restaurant-list": {
+      "loading": { "kind": "skeleton", "text": "Loading restaurants" },
+      "empty":   { "kind": "na", "reason": "Data is bundled with the app" },
+      "error":   { "kind": "inline", "title": "Couldn't load restaurants", "message": "Check your connection and try again.", "actions": ["Retry"] },
+      "offline": { "kind": "banner", "message": "You're offline. Showing saved data." }
+    },
+    "recipe": {
+      "loading": { "kind": "skeleton", "text": "Loading recipe" },
+      "empty":   { "kind": "na", "reason": "Only reachable from a recipe link" },
+      "error":   { "kind": "inline", "title": "TheMealDB isn't responding", "message": "Your saved recipes still work.", "actions": ["Retry", "Open Saved"] },
+      "offline": { "kind": "inline", "title": "This recipe isn't saved", "message": "Save recipes to use them offline.", "actions": ["Open Saved"] }
+    },
+    "fridge-results": {
+      "loading": { "kind": "progress", "text": "Finding recipes with your ingredients" },
+      "empty":   { "kind": "inline", "title": "No recipe uses all of these", "message": "Try removing one ingredient.", "actions": ["Edit Ingredients"] },
+      "error":   { "kind": "inline", "title": "Couldn't search recipes", "message": "TheMealDB isn't responding. Try again in a minute.", "actions": ["Retry"] },
+      "offline": { "kind": "inline", "title": "Search needs a connection", "message": "Your saved recipes still work offline.", "actions": ["Open Saved"] }
+    },
+    "saved": {
+      "loading": { "kind": "skeleton", "text": "Loading saved recipes" },
+      "empty":   { "kind": "inline", "title": "No saved recipes yet", "message": "Tap Save on any recipe to keep it here, even offline.", "actions": ["Browse Recipes"] },
+      "error":   { "kind": "inline", "title": "Couldn't open saved recipes", "message": "Your browser blocked storage for this site.", "actions": ["Learn How"] },
+      "offline": { "kind": "na", "reason": "Works offline by design" }
+    }
+  },
+  "alerts": [
+    { "id": "approve", "title": "Publish 2 file changes to the live app?",
+      "message": "This commits to main and the site redeploys in about a minute. 7 of 10 approvals left today.",
+      "buttons": ["Cancel", "Publish"], "defaultButton": null, "destructive": [] },
+    { "id": "discard-proposal", "title": "Discard this proposal?",
+      "message": "The agent's changes will be deleted. You can ask for them again in chat.",
+      "buttons": ["Cancel", "Discard"], "defaultButton": null, "destructive": [] }
+  ]
+}

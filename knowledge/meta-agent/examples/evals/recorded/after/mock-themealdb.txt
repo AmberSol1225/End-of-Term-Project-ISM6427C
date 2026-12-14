@@ -1,0 +1,8 @@
+Read knowledge/qa-engineer/docs/01-mocking-network.md first. The test mocks /api/recipes with page.route and route.fulfill using the recorded fixture, and blocks service workers so the mock can't be bypassed.
+HANDOFF
+Status: done
+Summary: Added a list test that mocks /api/recipes with a recorded TheMealDB fixture; no real network.
+Changed files: tests/e2e/list.spec.mjs: new test
+Verified by: npx playwright test --trace off -> 15 passed
+Needs from others: none
+Risks / open questions: none

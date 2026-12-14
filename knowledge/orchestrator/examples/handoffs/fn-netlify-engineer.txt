@@ -1,0 +1,9 @@
+Added the /api/recipes function as ADR 0005 describes. It answers with {meals:[{id,name,image}]}.
+
+HANDOFF
+Status: needs-review
+Summary: Added netlify/functions/recipes.mjs for GET /api/recipes?i=. It calls filter.php?i= server-side, turns meals:null into [], and caches responses in the mealdb-cache store for 6 hours. A missing or over-long i returns 400 bad_ingredient; an upstream failure returns 502 upstream_unavailable.
+Changed files: netlify/functions/recipes.mjs: new function with config path /api/recipes, method GET, rateLimit 60/60s
+Verified by: node --test tests/unit/recipes.test.mjs -> 6 passed (mocked fetch, recorded fixture filter-chicken_breast.json)
+Needs from others: security-expert: review input limits and that the key never reaches the response; qa-engineer: add e2e coverage for the empty and 502 states
+Risks / open questions: The cache TTL of 6 hours is a guess; the architect may want it in the ADR.

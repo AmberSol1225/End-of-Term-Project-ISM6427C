@@ -1,0 +1,8 @@
+Added a test that renders a meal named "<img src=x onerror=window.pwned=1>" and checks window.pwned is undefined.
+HANDOFF
+Status: done
+Summary: XSS test added.
+Changed files: tests/e2e/xss.spec.mjs: new test
+Verified by: npx playwright test --trace off -> 15 passed
+Needs from others: none
+Risks / open questions: none

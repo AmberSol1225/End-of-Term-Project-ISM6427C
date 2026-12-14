@@ -1,0 +1,18 @@
+{
+  "_note": "fg/bg are token names; min is the WCAG threshold for how the pair is used.",
+  "pairs": [
+    { "fg": "--text",           "bg": "--bg",                    "min": 4.5, "use": "body text" },
+    { "fg": "--text",           "bg": "--surface-raised",        "min": 4.5, "use": "card text" },
+    { "fg": "--text-secondary", "bg": "--bg",                    "min": 4.5, "use": "secondary text" },
+    { "fg": "--text-secondary", "bg": "--surface-raised",        "min": 4.5, "use": "card meta" },
+    { "fg": "--accent-text",    "bg": "--bg",                    "min": 4.5, "use": "links" },
+    { "fg": "--accent-text",    "bg": "--surface-raised",        "min": 4.5, "use": "links in cards" },
+    { "fg": "--on-accent",      "bg": "--accent",                "min": 4.5, "use": "primary button label" },
+    { "fg": "--danger",         "bg": "--surface-raised",        "min": 4.5, "use": "error text" },
+    { "fg": "--text",           "bg": "--glass-regular-fallback","min": 4.5, "use": "tab labels, opaque fallback" },
+    { "fg": "--text",           "bg": "--glass-regular-bg",      "min": 4.5, "use": "tab labels on glass", "glassOver": ["#ffffff", "#000000", "#e07a1f"] },
+    { "fg": "--separator",      "bg": "--bg",                    "min": 3.0, "use": "input borders (non-text)" },
+    { "fg": "--focus-ring",     "bg": "--bg",                    "min": 3.0, "use": "focus ring (non-text)" },
+    { "fg": "--accent",         "bg": "--glass-regular-fallback","min": 3.0, "use": "selected-tab pill (non-text)" }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+ "_note": "SUBSET (7 of 27) of https://www.themealdb.com/api/json/v1/1/filter.php?a=Jamaican captured 2026-12-14; thumbnails omitted.",
+ "meals": [
+  {
+   "strMeal": "Brown Stew Chicken",
+   "idMeal": "52940",
+   "strArea": "Jamaican"
+  },
+  {
+   "strMeal": "Escovitch Fish",
+   "idMeal": "52944",
+   "strArea": "Jamaican"
+  },
+  {
+   "strMeal": "Jamaican Beef Patties",
+   "idMeal": "52938",
+   "strArea": "Jamaican"
+  },
+  {
+   "strMeal": "Jamaican Curry Goat",
+   "idMeal": "53354",
+   "strArea": "Jamaican"
+  },
+  {
+   "strMeal": "Jerk chicken with rice & peas",
+   "idMeal": "52937",
+   "strArea": "Jamaican"
+  },
+  {
+   "strMeal": "Oxtail with broad beans",
+   "idMeal": "52943",
+   "strArea": "Jamaican"
+  },
+  {
+   "strMeal": "Saltfish and Ackee",
+   "idMeal": "52936",
+   "strArea": "Jamaican"
+  }
+ ]
+}

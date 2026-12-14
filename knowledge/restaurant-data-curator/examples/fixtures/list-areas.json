@@ -1,0 +1,109 @@
+{
+ "_note": "SUBSET of https://www.themealdb.com/api/json/v1/1/list.php?a=list captured 2026-12-14 (the live list has about 200 entries). Order and spelling kept; note 'Dominican' appears twice.",
+ "meals": [
+  {
+   "strArea": "American",
+   "strCountry": "United States"
+  },
+  {
+   "strArea": "Argentine",
+   "strCountry": "Argentina"
+  },
+  {
+   "strArea": "Bahamian",
+   "strCountry": "Bahamas"
+  },
+  {
+   "strArea": "Brazilian",
+   "strCountry": "Brazil"
+  },
+  {
+   "strArea": "British",
+   "strCountry": "United Kingdom"
+  },
+  {
+   "strArea": "Chinese",
+   "strCountry": "China"
+  },
+  {
+   "strArea": "Colombian",
+   "strCountry": "Colombia"
+  },
+  {
+   "strArea": "Cuban",
+   "strCountry": "Cuba"
+  },
+  {
+   "strArea": "Dominican",
+   "strCountry": "Dominica"
+  },
+  {
+   "strArea": "Dominican",
+   "strCountry": "Dominican Republic"
+  },
+  {
+   "strArea": "French",
+   "strCountry": "France"
+  },
+  {
+   "strArea": "Greek",
+   "strCountry": "Greece"
+  },
+  {
+   "strArea": "Haitian",
+   "strCountry": "Haiti"
+  },
+  {
+   "strArea": "Indian",
+   "strCountry": "India"
+  },
+  {
+   "strArea": "Italian",
+   "strCountry": "Italy"
+  },
+  {
+   "strArea": "Jamaican",
+   "strCountry": "Jamaica"
+  },
+  {
+   "strArea": "Japanese",
+   "strCountry": "Japan"
+  },
+  {
+   "strArea": "Mexican",
+   "strCountry": "Mexico"
+  },
+  {
+   "strArea": "Nicaraguan",
+   "strCountry": "Nicaragua"
+  },
+  {
+   "strArea": "Peruvian",
+   "strCountry": "Peru"
+  },
+  {
+   "strArea": "Puerto Rican",
+   "strCountry": "Puerto Rico"
+  },
+  {
+   "strArea": "Spanish",
+   "strCountry": "Spain"
+  },
+  {
+   "strArea": "Thai",
+   "strCountry": "Thailand"
+  },
+  {
+   "strArea": "Trinidadian",
+   "strCountry": "Trinidad and Tobago"
+  },
+  {
+   "strArea": "Venezuelan",
+   "strCountry": "Venezuela"
+  },
+  {
+   "strArea": "Vietnamese",
+   "strCountry": "Vietnam"
+  }
+ ]
+}

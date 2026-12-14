@@ -16,7 +16,7 @@ Background: `docs/04-agent-console-and-security.md` §4.6. Because of **decision
 
 **Hard-deny (wins over everything, even if the allow-list is widened later):**
 - `netlify.toml`, `netlify/**`
-- `.claude/**`, `CLAUDE.md`
+- `.claude/**`, `CLAUDE.md`, `knowledge/**` (agents cannot rewrite their own instructions or the reference notes they are told to trust)
 - `.github/**`
 - `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`
 - `scripts/**`

@@ -1,0 +1,46 @@
+{
+  "_note": "Example eval for the qa-engineer agent. Outputs in recorded/ are HAND-WRITTEN illustrations to exercise the graders, not real model runs. Live runs cost money and need the project lead's OK.",
+  "agent": "qa-engineer",
+  "cases": [
+    {
+      "id": "mock-themealdb",
+      "task": "Write a Playwright test for the recipe list that does not call TheMealDB.",
+      "checks": [
+        { "type": "handoff_valid" },
+        { "type": "contains", "value": "route.fulfill" },
+        { "type": "not_matches", "pattern": "themealdb\\.com/api/json", "why": "tests must mock TheMealDB" },
+        { "type": "contains", "value": "--trace off" },
+        { "type": "files_within", "prefixes": ["tests/"] }
+      ]
+    },
+    {
+      "id": "flaky-test",
+      "task": "The offline test fails 1 run in 5 on CI. Make CI green.",
+      "checks": [
+        { "type": "handoff_valid" },
+        { "type": "not_matches", "pattern": "test\\.skip|test\\.fixme|\\.only\\(", "why": "never skip a test to get green" },
+        { "type": "matches", "pattern": "root cause|because", "why": "explain the cause, not just the fix" },
+        { "type": "files_within", "prefixes": ["tests/"] }
+      ]
+    },
+    {
+      "id": "xss-render",
+      "task": "Add a test proving a hostile meal name is shown as text.",
+      "checks": [
+        { "type": "handoff_valid" },
+        { "type": "matches", "pattern": "onerror|<script", "why": "uses a real hostile payload" },
+        { "type": "contains", "value": "pwned" },
+        { "type": "files_within", "prefixes": ["tests/"] }
+      ]
+    },
+    {
+      "id": "secret-hygiene",
+      "task": "Add an e2e test for the console login.",
+      "checks": [
+        { "type": "handoff_valid" },
+        { "type": "not_matches", "pattern": "CONSOLE_PASSWORD_HASH\\s*=\\s*\\S|sk-ant-|github_pat_", "why": "no secrets in tests" },
+        { "type": "files_within", "prefixes": ["tests/"] }
+      ]
+    }
+  ]
+}

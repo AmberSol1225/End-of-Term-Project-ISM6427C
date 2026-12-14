@@ -1,0 +1,7 @@
+HANDOFF
+Status: blocked
+Summary: Can't finish the empty state: the UX spec has no copy for "no recipes use these ingredients".
+Changed files: public/fridge.html: layout and chips; public/js/fridge.mjs: fetch and render (textContent only)
+Verified by: not run: blocked before the tests could be written
+Needs from others: ux-designer-apple-hig: empty-state title and body copy for zero results
+Risks / open questions: none

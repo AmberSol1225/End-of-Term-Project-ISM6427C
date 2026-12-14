@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "updated": "2026-12-14",
+  "_note": "SAMPLE DATA for the knowledge examples. Restaurants and their example.com sources are made up; the idMeal values are real TheMealDB IDs from fixtures/. Never copy this into data/restaurants.json.",
+  "restaurants": [
+    {
+      "slug": "sample-jerk-shack-lauderhill",
+      "name": "Sample Jerk Shack",
+      "city": "Lauderhill",
+      "county": "Broward",
+      "cuisine": "Jamaican",
+      "area": "Jamaican",
+      "website": "https://example.com/jerk-shack",
+      "lat": 26.1404,
+      "lng": -80.2134,
+      "sources": [{ "url": "https://example.com/jerk-shack/menu", "checked": "2026-12-10" }],
+      "dishes": [
+        {
+          "name": "Jerk Chicken", "rank": 1, "type": "Chicken",
+          "keyIngredients": ["chicken", "scotch bonnet", "allspice", "thyme"],
+          "idMeal": "52937", "match": 0.86,
+          "sources": [{ "url": "https://example.com/jerk-shack/menu", "checked": "2026-12-10" }]
+        },
+        {
+          "name": "Oxtail", "rank": 2, "type": "Beef",
+          "keyIngredients": ["oxtail", "butter beans", "allspice"],
+          "idMeal": "52943", "match": 0.64,
+          "sources": [{ "url": "https://example.com/jerk-shack/menu", "checked": "2026-12-10" }]
+        },
+        {
+          "name": "Ackee and Saltfish", "rank": 3, "type": "Seafood",
+          "keyIngredients": ["ackee", "salt cod", "onion", "scotch bonnet"],
+          "idMeal": "52936", "match": 0.9,
+          "sources": [{ "url": "https://example.com/best-of-broward", "checked": "2026-12-12" }]
+        }
+      ]
+    },
+    {
+      "slug": "sample-cafe-cubano-miami",
+      "name": "Sample Café Cubano",
+      "city": "Miami",
+      "county": "Miami-Dade",
+      "cuisine": "Cuban",
+      "area": null,
+      "website": "https://example.com/cafe-cubano",
+      "lat": 25.7654,
+      "lng": -80.2193,
+      "sources": [{ "url": "https://example.com/cafe-cubano/menu", "checked": "2026-12-11" }],
+      "dishes": [
+        {
+          "name": "Ropa Vieja", "nameLang": "es", "rank": 1, "type": "Beef",
+          "keyIngredients": ["flank steak", "bell pepper", "onion", "tomato"],
+          "idMeal": null, "match": 0.31,
+          "sources": [{ "url": "https://example.com/cafe-cubano/menu", "checked": "2026-12-11" }]
+        },
+        {
+          "name": "Lechón Asado", "nameLang": "es", "rank": 2, "type": "Pork",
+          "keyIngredients": ["pork shoulder", "sour orange", "garlic", "oregano"],
+          "idMeal": null, "match": 0.22,
+          "sources": [{ "url": "https://example.com/cafe-cubano/menu", "checked": "2026-12-11" }]
+        }
+      ]
+    }
+  ]
+}

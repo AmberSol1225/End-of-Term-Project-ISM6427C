@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Console chat (example)</title>
+<style>
+  body { font: 1.0625rem/1.45 system-ui, sans-serif; margin: 16px; }
+  button, textarea { font: inherit; min-height: 44px; }
+  #log p { margin: .4em 0; }
+</style>
+</head>
+<body>
+<h1>Ask the team</h1>
+<div id="log" aria-live="polite" aria-relevant="additions"></div>
+<p id="state" role="status"></p>
+<form id="f"><label for="q">Message</label><br><textarea id="q" rows="2"></textarea><br>
+  <button type="submit">Send</button> <button type="button" id="stop" disabled>Stop</button></form>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>

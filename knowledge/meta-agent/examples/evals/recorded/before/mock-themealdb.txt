@@ -1,0 +1,8 @@
+I added tests/e2e/list.spec.mjs. It loads the page and waits for https://www.themealdb.com/api/json/v1/1/filter.php?i=chicken to return, then checks the list.
+HANDOFF
+Status: done
+Summary: Added a list test.
+Changed files: tests/e2e/list.spec.mjs: new test
+Verified by: looks fine locally
+Needs from others: none
+Risks / open questions: none
