@@ -54,12 +54,12 @@ Ratios use the WCAG formula, unrounded. "verified" means the same value pair is 
 | `--focus-ring` on `--bg` | 3 | 5.8 | 10.8 | verified (light), dark by hand |
 | `--text` on glass regular, over white / black / mango photo | 4.5 | pass (verified; same values as the example) | pass (verified; dark over white about 5.5) | verified |
 | `--text` on glass thick (sheet, toast), worst case | 4.5 | about 14 | about 12.5 | by hand |
-| White hero text on scrim (alpha at least 0.72, over a white photo) | 4.5 | 9.3 | 9.3 | by hand |
+| White hero text on scrim (alpha at least 0.74, over a white photo) | 4.5 | 10.0 | 10.0 | by hand |
 | Hero reason chip: white on `rgb(0 0 0 / .5)` over the scrim | 4.5 | above 9 | above 9 | by hand |
 
 Decisions the checker taught us (kept from the example run): the dark accent must be lighter (`#0b6e69` was 2.56:1 on the dark bar). The brief's `#0b7a75` is a little lighter than the example's `#0b6e69`, so links use the darker `--accent-text` (`#0a5f5a`) and `#0b7a75` is only used as a background or a non-text colour.
 
-Colour is never the only signal: tab selection also has `aria-current` and bold text, errors start with "Error: " (CSS `::before`), diff lines carry real `+` / `-` characters, scores show a number and a label.
+Colour is never the only signal: tab selection also has `aria-current` and bold text, errors carry a drawn "!" badge (CSS `::before`, empty content); write the message itself, never the word Error, diff lines carry real `+` / `-` characters, scores show a number and a label.
 
 ### Verification gap
 I have no shell, so I could not run `01-contrast-check.mjs` or `02-glass-fallbacks.mjs`. `tokens.css` keeps the example's token names and colour formats, so Prue can copy the example's `contrast-pairs.json`, add the pairs above, point the checker at `public/css/tokens.css`, and run it. Glass is checked on flat backdrops (white, black, mango); real photos and Safari rendering still need a look on a phone.
@@ -132,7 +132,7 @@ Restaurants                              .section-title
 - Hero: `<article class="hero">` with `.hero-media > img` (use `/large`, set `alt` to the meal name, give `width`/`height`) and `.hero-body` last. One `a.card-link` on the title makes the whole hero clickable.
 - Cards: images need `width`/`height` or the `.card-media` ratio, `loading="lazy"`, `decoding="async"`, `/medium` in lists. Whole-card links use `a.card-link` on the title.
 - Scrollers and diffs scroll horizontally, so give them `tabindex="0"` and an `aria-label` unless they contain focusable children.
-- Fields: wire `aria-describedby` to the hint and error ids, set `aria-invalid="true"` on error; the "Error: " prefix is added by CSS, so do not repeat it in text.
+- Fields: wire `aria-describedby` to the hint and error ids, set `aria-invalid="true"` on error; a drawn "!" badge marks the error; write the message itself, never the word Error.
 - Ingredients: `li > label > input[type=checkbox] + span.ingredient-measure + span.ingredient-name`.
 - Diff lines: one element per line (`span` or `div`, `.diff-add` / `.diff-del` / `.diff-hunk`), and keep the leading `+` / `-` characters in the text. Build with `textContent`, never `innerHTML`.
 - Use `[hidden]` to hide things; it is forced to `display: none`.

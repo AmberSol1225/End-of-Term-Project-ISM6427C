@@ -9,8 +9,11 @@
 .header-search { display: none; align-items: center; gap: var(--space-2); }
 .header-search .input { min-height: 36px; padding-block: 4px; width: 9rem; }
 @media (min-width: 1280px) { .header-search { display: flex; } }
-/* app.css hides the tab bar from 900px, but its .tab-bar rule comes later in the file and wins. Say it again here (this file loads last). */
-@media (min-width: 900px) { .tab-bar { display: none; } }
+/* Between 900 and 1099px the nine header links are tight: trim their padding so the row does not wrap. */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .site-nav { gap: 0; }
+  .site-nav a { padding-inline: var(--space-2); }
+}
 .footer-links { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; }
 .footer-links a { display: inline-flex; align-items: center; min-height: 32px; }
 .footer-links .btn { min-height: 32px; padding-inline: 0; }

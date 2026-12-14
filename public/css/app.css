@@ -148,7 +148,7 @@ h1:focus { outline: none; } /* focus moved here on view change (tabindex="-1"); 
 @media (forced-colors: active) {
   .site-header.is-scrolled { background: Canvas; border-bottom-color: CanvasText; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
-.site-nav { display: none; margin-inline-start: auto; gap: var(--space-1); }
+.site-nav { display: none; margin-inline-start: auto; gap: var(--space-1); flex-wrap: wrap; justify-content: flex-end; } /* wraps rather than overflows if the links ever outgrow the row */
 .site-nav a {
   display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min); padding-inline: var(--space-4);
   border-radius: var(--radius-pill); color: var(--text); text-decoration: none; font-weight: var(--weight-semibold); font-size: var(--type-callout);
@@ -157,14 +157,6 @@ h1:focus { outline: none; } /* focus moved here on view change (tabindex="-1"); 
 .site-nav a[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
 .site-footer { padding: var(--space-8) 0 var(--space-6); color: var(--text-secondary); font-size: var(--type-footnote); }
 .site-footer a { color: var(--accent-text); }
-
-/* On wide screens the nav moves to the header and the bottom tab bar is hidden.
-   Inés: put the same links in .site-nav and .tab-bar; the hidden one is display:none so screen readers see one. */
-@media (min-width: 900px) {
-  .site-nav { display: flex; }
-  .tab-bar { display: none; }
-  .page { padding-bottom: env(safe-area-inset-bottom); }
-}
 
 /* ---------- Tab bar (floating glass, bottom) ---------- */
 .tab-bar {
@@ -190,7 +182,20 @@ h1:focus { outline: none; } /* focus moved here on view change (tabindex="-1"); 
 .tab-bar-badge {
   position: absolute; top: 2px; inset-inline-start: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px;
   border-radius: var(--radius-pill); background: var(--warm); color: var(--surface-raised);
-  font-size: 11px; font-weight: var(--weight-bold); line-height: 18px; text-align: center;
+  font-size: var(--type-caption); font-weight: var(--weight-bold); line-height: 18px; text-align: center;
+}
+/* Narrow phones: five labels share the bar, so give them the room (320px gives each item about 61px). */
+@media (max-width: 400px) {
+  .tab-bar { left: max(var(--space-1), env(safe-area-inset-left)); right: max(var(--space-1), env(safe-area-inset-right)); gap: 0; }
+  .tab-bar-item { padding-inline: 0; }
+}
+/* On wide screens the nav moves to the header and the bottom tab bar is hidden. This block must stay AFTER the
+   base .tab-bar rule above: both have the same specificity, so the later one wins (it used to come first, and the
+   tab bar showed on desktop). Put the same links in .site-nav and .tab-bar; display:none hides one from screen readers. */
+@media (min-width: 900px) {
+  .site-nav { display: flex; }
+  .tab-bar { display: none; }
+  .page { padding-bottom: env(safe-area-inset-bottom); }
 }
 
 /* ---------- Buttons ---------- */
@@ -237,7 +242,8 @@ h1:focus { outline: none; } /* focus moved here on view change (tabindex="-1"); 
 .card-link { color: inherit; text-decoration: none; }
 .card-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .card-link:focus-visible { outline: none; }
-.card-link:focus-visible::after { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+/* Two-tone ring: the inner 2px band is the card colour, so the ring has a known neighbour on both sides even over a photo. */
+.card-link:focus-visible::after { outline: 3px solid var(--focus-ring); outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--surface-raised); }
 .card--compact .card-media { aspect-ratio: 16 / 10; }
 @media (hover: hover) { .card:has(.card-link):hover { box-shadow: var(--shadow-float); } }
 @media (prefers-contrast: more) { .card { border-width: 2px; } }
@@ -273,6 +279,11 @@ h1:focus { outline: none; } /* focus moved here on view change (tabindex="-1"); 
 .hero .chip { background: rgb(0 0 0 / 0.5); color: #fff; border-color: rgb(255 255 255 / 0.55); }
 .hero .btn-primary { background: #fff; color: #0a5f5a; }
 .hero .card-link::after { z-index: 2; }
+/* Focus on the hero: the blue ring is 1.57:1 against the scrim over a bright photo (light mode), so use white here
+   (10.0:1 on the scrim). The ring goes on the control itself, outside it, not inside the whole-hero link. */
+.hero :focus-visible, .hero .card-link:focus-visible { outline: 3px solid var(--on-media); outline-offset: 2px; }
+.hero .card-link:focus-visible::after { outline: none; box-shadow: none; }
+@media (forced-colors: active) { .hero-body { background: Canvas; } } /* the black scrim would sit under forced dark text */
 
 /* ---------- Chips, badges, score ---------- */
 .chip {
@@ -316,14 +327,43 @@ button.chip, a.chip { min-height: 36px; padding-inline: var(--space-4); border-c
 .field textarea { min-height: 96px; resize: vertical; }
 .field input::placeholder, .field textarea::placeholder { color: var(--text-secondary); opacity: 1; }
 .field-hint { font-size: var(--type-footnote); color: var(--text-secondary); }
-.field-error { font-size: var(--type-footnote); font-weight: var(--weight-semibold); color: var(--danger); }
-.field-error::before { content: "Error: "; }  /* text cue, so it is not colour only */
+.field-error { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--type-footnote); font-weight: var(--weight-semibold); color: var(--danger); }
+.field-error:empty { display: none; }
+/* Non-colour cue: a small drawn "!" badge, not text. The copy never starts with the word "Error"
+   (Wren, docs/ux/flows-and-copy.md 0.3 and the sign-in rules: say what happened, e.g. "Use at least 12 characters.").
+   content is empty, so screen readers read only the message. Empty field errors are [hidden] or :empty, so no badge shows. */
+.field-error::before {
+  content: ""; flex: none; box-sizing: border-box; width: 16px; height: 16px; margin-top: 1px;
+  border: 2px solid currentColor; border-radius: 50%;
+  background:
+    linear-gradient(currentColor, currentColor) 50% 2px / 2px 5px no-repeat,
+    linear-gradient(currentColor, currentColor) 50% 9px / 2px 2px no-repeat;
+}
 .field [aria-invalid="true"] { border-color: var(--danger); border-width: 2px; }
 .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible, .input:focus-visible { outline-offset: 0; }
 .field-check { flex-direction: row; align-items: center; gap: var(--space-3); min-height: var(--tap-min); }
 input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; accent-color: var(--accent); flex: none; margin: 0; }
 .divider { display: flex; align-items: center; gap: var(--space-3); color: var(--text-secondary); font-size: var(--type-footnote); }
 .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
+
+/* Authenticator setup (auth/mfa.html loads only tokens.css and app.css, so these live here, not in pages.css). */
+/* The QR image is 200x200 on a white tile in both colour schemes: scanners need a light quiet zone around the code.
+   The 16px padding is roughly two QR modules; the white is deliberate, not a token. */
+img[data-role="qr"] {
+  box-sizing: content-box; width: 200px; height: auto; aspect-ratio: 1 / 1;
+  max-width: calc(100% - 2 * var(--space-4) - 2px);
+  padding: var(--space-4); background: #fff; border: 1px solid var(--separator); border-radius: var(--radius-control);
+  image-rendering: pixelated;
+  forced-color-adjust: none; /* keep the white quiet zone in forced-colors mode, or the code cannot be scanned */
+}
+/* Setup key: monospace, wraps on narrow phones, one tap selects all of it for copying. */
+code[data-role="secret"] {
+  display: inline-block; max-width: 100%; padding: var(--space-2) var(--space-3);
+  background: var(--surface-sunken); color: var(--text); border: 1px solid var(--hairline); border-radius: var(--radius-control);
+  font-family: var(--font-mono); font-size: var(--type-callout); font-weight: var(--weight-semibold); line-height: 1.5; letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+  -webkit-user-select: all; user-select: all;
+}
 
 /* ---------- Alerts, toast, sheet ---------- */
 .alert {
@@ -349,6 +389,7 @@ input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; accent-
 }
 .toast > :first-child { flex: 1; }
 .page--bare .toast { bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) { .toast { bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); } } /* no tab bar to clear (after the base .toast rule on purpose) */
 
 .sheet-backdrop { position: fixed; inset: 0; z-index: var(--z-sheet); background: var(--overlay); }
 .sheet {
@@ -395,6 +436,7 @@ dialog.sheet::backdrop { background: var(--overlay); }
 .ingredients li + li { border-top: 1px solid var(--hairline); }
 .ingredients label { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-min); padding: var(--space-2) var(--space-4); cursor: pointer; }
 .ingredient-measure { font-weight: var(--weight-bold); min-width: 5.5rem; }
+.ingredient-name { min-width: 0; overflow-wrap: anywhere; }
 .ingredients input:checked ~ .ingredient-measure, .ingredients input:checked ~ .ingredient-name { text-decoration: line-through; color: var(--text-secondary); }
 .recipe-steps { list-style: none; counter-reset: step; display: flex; flex-direction: column; gap: var(--space-4); max-width: var(--reading-max); }
 .recipe-steps li { counter-increment: step; display: grid; grid-template-columns: 36px 1fr; gap: var(--space-3); font-size: var(--type-body); line-height: var(--lh-reading); }

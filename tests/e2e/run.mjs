@@ -72,7 +72,6 @@ try {
   };
   const host = await startHost({ root, supabaseUrl: supabase.url, env });
   stack.host = host;
-  console.warn = console.warn; // (kept: log capture above already routes JSON lines)
 
   // readiness: /api/config touches no upstream
   for (let i = 0; ; i++) {

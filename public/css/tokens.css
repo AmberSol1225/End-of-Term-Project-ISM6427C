@@ -82,8 +82,11 @@
   --glass-dim: rgb(0 0 0 / 0.35);               /* HIG: 35% dimming under clear glass on bright photos */
   --overlay: rgb(0 0 0 / 0.4);
 
-  /* Photo scrim for hero titles (text sits where alpha is at least 0.72) */
-  --scrim: linear-gradient(to top, rgb(0 0 0 / 0.84) 0%, rgb(0 0 0 / 0.74) 55%, rgb(0 0 0 / 0) 100%);
+  /* Photo scrim for hero titles. The fade is exactly the hero body's top padding (--space-12, 48px) and uses
+     px stops, so every line of text sits where alpha is at least 0.74 however tall the text block grows
+     (percentage stops let the first lines fall into the fade, 2.1:1 over a white photo). */
+  --scrim: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.74) var(--space-12), rgb(0 0 0 / 0.84) 100%);
+  --on-media: #ffffff;            /* text and focus rings on photos and scrims (10.0:1 on the scrim over a white photo) */
 
   /* Diff */
   --diff-add-bg: #e3f3e8;

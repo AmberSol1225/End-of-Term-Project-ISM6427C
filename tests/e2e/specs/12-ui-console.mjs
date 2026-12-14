@@ -168,8 +168,10 @@ export default function (t, ctx) {
   });
 
   t.test("stale proposal: main moved, Publish says 'Not published: main changed since this proposal.' and nothing is committed", async () => {
-    const id = await ctx.seedProposal({ files: [{ path: "docs/e2e-stale-ui.md", before: null, after: "# stale\n", baseSha: null }], title: "Stale edit" });
-    ctx.github.advanceMain({ "docs/e2e-moved.md": "# moved\n" }, "someone else pushed");
+    const r = await ctx.propose([{ path: "public/css/app.css", content: "body { margin: 1px; }\n" }], { title: "Stale edit" });
+    const id = r.proposalId;
+    assert(id, "the fake agent produced a proposal");
+    ctx.github.advanceMain({ "public/css/app.css": "body { margin: 9px; }\n" }, "someone else edits app.css");
     const after = ctx.github.head();
     const s = await signedIn("superAal2");
     try {
