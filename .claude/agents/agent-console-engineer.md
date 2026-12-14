@@ -15,6 +15,7 @@ skills:
   - agent-evals
   - proposal-guardrails
   - console-auth
+  - supabase-rls-and-roles
   - secrets-and-least-privilege
   - apple-hig-ux
   - frontend-implementation

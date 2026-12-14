@@ -13,6 +13,8 @@ skills:
   - netlify-deploy-and-config
   - long-running-agent-jobs
   - secrets-and-least-privilege
+  - supabase-auth
+  - supabase-rls-and-roles
   - orchestration-and-handoffs
   - project-context
 ---

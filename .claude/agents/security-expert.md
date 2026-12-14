@@ -8,6 +8,8 @@ color: red
 skills:
   - proposal-guardrails
   - console-auth
+  - supabase-auth
+  - supabase-rls-and-roles
   - secrets-and-least-privilege
   - attribution-and-licensing
   - netlify-functions

@@ -13,6 +13,7 @@ skills:
   - liquid-glass-visual-design
   - accessibility-wcag22
   - console-auth
+  - supabase-auth
   - testing-automation
   - orchestration-and-handoffs
   - project-context
