@@ -12,6 +12,8 @@ export const UPDATE_EVENT = "pwa:update-available";
 const SAVED_CACHE = "saved";
 let registration = null;
 let reloading = false;
+// Only reload after an UPDATE (a controller existed before). The first install also fires controllerchange.
+let hadController = false;
 
 function announceIfWaiting(reg) {
   if (reg.waiting && navigator.serviceWorker.controller) {
@@ -23,10 +25,12 @@ export async function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return null;
   try {
     registration = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+    if (!registration) return null;
   } catch (err) {
     console.warn("Service worker registration failed", err);
     return null;
   }
+  hadController = Boolean(navigator.serviceWorker.controller);
   announceIfWaiting(registration);
   registration.addEventListener("updatefound", () => {
     const worker = registration.installing;
@@ -41,6 +45,7 @@ export async function registerServiceWorker() {
   });
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (reloading) return;
+    if (!hadController) { hadController = true; return; } // first install: the worker just took over
     reloading = true;
     location.reload();
   });
@@ -82,15 +87,13 @@ export async function saveForOffline(id, imageUrl) {
       controller.postMessage({ type: "SAVE_MEAL", id: String(id), image: imageUrl || null }, [channel.port2]);
     });
   }
-  // First visit (worker not controlling yet): do the same thing from the page.
+  // First visit (worker not controlling yet): cache the JSON from the page. The image is skipped on purpose:
+  // the CSP connect-src does not allow www.themealdb.com, and <img> loads are cached by the worker later.
   try {
     const cache = await caches.open(SAVED_CACHE);
     const res = await fetch(`/api/meal/${encodeURIComponent(id)}`);
     if (!res.ok) return { ok: false, error: "http_" + res.status };
     await cache.put(`/api/meal/${encodeURIComponent(id)}`, res);
-    if (imageUrl) {
-      try { await cache.put(imageUrl, await fetch(imageUrl, { mode: "no-cors" })); } catch { /* image is optional */ }
-    }
     return { ok: true };
   } catch (err) {
     return { ok: false, error: "network" };

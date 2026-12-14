@@ -2,19 +2,36 @@
 // Only the requests allowed below are handled; everything else returns WITHOUT respondWith(),
 // so the browser goes straight to the network and nothing is stored.
 // BUMP `VERSION` ON EVERY RELEASE that changes any shell file (HTML/CSS/JS/icons/manifest).
-const VERSION = "v1";
+const VERSION = "v2";
 
-// ---- One list of app-shell files, pre-cached at install. Missing files are tolerated. ----
+// ---- One list of app-shell files, pre-cached at install. Every URL must exist (tests/pwa check); a missing one is skipped, not fatal. ----
 const SHELL_URLS = [
   "/",
   "/index.html",
   "/offline.html",
+  "/how-it-works/",
+  "/resources/",
+  "/guide/",
   "/css/tokens.css",
   "/css/app.css",
+  "/css/pages.css",
   "/js/app.js",
   "/js/api.js",
   "/js/router.js",
   "/js/install.js",
+  "/js/dom.js",
+  "/js/ui.js",
+  "/js/icons.js",
+  "/js/constants.js",
+  "/js/chrome.js",
+  "/js/views/common.js",
+  "/js/views/home.js",
+  "/js/views/notfound.js",
+  "/js/views/recipe.js",
+  "/js/views/restaurant.js",
+  "/js/views/restaurants.js",
+  "/js/views/saved.js",
+  "/js/views/search.js",
   "/js/sw-register.js",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
@@ -141,14 +158,30 @@ async function trim(cacheName, max) {
   for (let i = 0; i < keys.length - max; i++) await cache.delete(keys[i]); // oldest first
 }
 
+// Client-side routes of the app shell (public/index.html). Offline, all of them get the cached shell.
+const SPA_ROUTE = /^\/(restaurants(\/.*)?|recipe\/.*|search|saved)\/?$/;
+// Static pages: network-first, then the copy cached on an earlier visit, then offline.html.
+const STATIC_PAGE = /^\/(how-it-works|resources|guide)\/?$/;
+
+async function fetchWithTimeout(req) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), NAV_TIMEOUT_MS);
+  try { return await fetch(req, { signal: ctrl.signal }); } finally { clearTimeout(timer); }
+}
+
 async function navigationStrategy(req, path) {
+  const shell = await caches.open(SHELL);
+  const isStatic = STATIC_PAGE.test(path);
   try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), NAV_TIMEOUT_MS);
-    try { return await fetch(req, { signal: ctrl.signal }); } finally { clearTimeout(timer); }
+    const res = await fetchWithTimeout(req);
+    // Keep the freshest copy of a static page (200 only; redirects and errors are never stored).
+    if (isStatic && cacheable(res)) shell.put(path.endsWith("/") ? path : path + "/", res.clone());
+    return res;
   } catch {
-    const shell = await caches.open(SHELL);
-    if (path === "/" || path === "/index.html") {
+    if (isStatic) {
+      const page = await shell.match(path.endsWith("/") ? path : path + "/");
+      if (page) return page;
+    } else if (path === "/" || path === "/index.html" || SPA_ROUTE.test(path)) {
       const home = (await shell.match("/index.html")) || (await shell.match("/"));
       if (home) return home;
     }
