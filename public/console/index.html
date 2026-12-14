@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light dark">
+  <title>Agents · SoFlo Plates</title>
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/console.css">
+  <script type="module" src="/js/console/main.js"></script>
+</head>
+<body class="page page--bare console">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header is-scrolled">
+    <div class="site-header-inner container">
+      <a class="site-brand" href="/">SoFlo Plates</a>
+      <span class="console-tag">Console</span>
+      <!-- Hidden until the sign-in and role check pass. -->
+      <nav class="console-nav" aria-label="Console" id="console-nav" hidden>
+        <a href="/console" data-route data-nav="agents">Agents</a>
+        <a href="/console/proposals" data-route data-nav="proposals">Proposals</a>
+      </nav>
+      <button type="button" class="btn btn-secondary btn-sm console-account" id="account-btn" aria-haspopup="dialog" hidden>Account</button>
+    </div>
+  </header>
+
+  <main id="main" class="container console-main" tabindex="-1">
+    <noscript><p class="alert alert-warning">The Agent Console needs JavaScript.</p></noscript>
+    <div id="view" aria-busy="true">
+      <!-- Neutral skeleton: no agent names, counts or hints until the role check passes. -->
+      <section class="stack" aria-labelledby="boot-title">
+        <h1 class="title-1" id="boot-title" tabindex="-1">Agents</h1>
+        <p class="caption" role="status">Checking access</p>
+        <div class="stack-sm" aria-hidden="true">
+          <div class="skeleton skeleton-line"></div>
+          <div class="skeleton skeleton-line short"></div>
+          <div class="skeleton console-skel-card"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer container">
+    <nav aria-label="Footer" class="cluster console-footer-nav">
+      <a href="/">Public site</a>
+      <a href="/how-it-works/">How it works</a>
+      <a href="/resources/">Resources</a>
+      <a href="/guide/">Guide</a>
+    </nav>
+    <p>Team-only. AI replies can be wrong. Check anything important.</p>
+  </footer>
+
+  <!-- One polite live region for streamed replies and results (announced at sentence ends, not per token). -->
+  <div id="live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Account sheet -->
+  <dialog id="account-dialog" class="console-sheet" aria-labelledby="account-title">
+    <h2 class="title-3" id="account-title" tabindex="-1">Account</h2>
+    <p>Signed in as <strong id="account-email"></strong></p>
+    <ul class="console-plain stack-sm">
+      <li><strong>Sign out</strong> signs out this device only.</li>
+      <li><strong>Sign out everywhere</strong> signs out every device.</li>
+    </ul>
+    <div class="console-actions">
+      <button type="button" class="btn btn-secondary" id="signout-local">Sign out</button>
+      <button type="button" class="btn btn-secondary" id="signout-global">Sign out everywhere</button>
+      <button type="button" class="btn btn-primary" id="account-done">Done</button>
+    </div>
+  </dialog>
+
+  <!-- Approve alert: no default button; focus lands on the title (Enter does nothing until a button is focused). -->
+  <dialog id="approve-dialog" class="console-alert" aria-labelledby="approve-title" aria-describedby="approve-msg">
+    <h2 class="title-3" id="approve-title" tabindex="-1">Publish changes to the live site?</h2>
+    <p id="approve-msg"></p>
+    <div class="console-actions console-actions--alert">
+      <button type="button" class="btn btn-secondary" id="approve-cancel">Cancel</button>
+      <button type="button" class="btn btn-primary" id="approve-confirm">Publish</button>
+    </div>
+  </dialog>
+
+  <!-- Reject alert -->
+  <dialog id="reject-dialog" class="console-alert" aria-labelledby="reject-title" aria-describedby="reject-msg">
+    <h2 class="title-3" id="reject-title" tabindex="-1">Reject this proposal?</h2>
+    <p id="reject-msg">Nothing is published. You can ask the agent for a new one in chat.</p>
+    <div class="field">
+      <label class="field-label" for="reject-reason">Reason (optional)</label>
+      <textarea id="reject-reason" maxlength="500" rows="3" autocomplete="off"></textarea>
+    </div>
+    <div class="console-actions console-actions--alert">
+      <button type="button" class="btn btn-secondary" id="reject-cancel">Cancel</button>
+      <button type="button" class="btn btn-primary" id="reject-confirm">Reject</button>
+    </div>
+  </dialog>
+</body>
+</html>

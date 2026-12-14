@@ -2,20 +2,57 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>South Florida Home Kitchen</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b7a75" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121314" media="(prefers-color-scheme: dark)">
+  <title>SoFlo Plates: cook South Florida&#x27;s favorite dishes</title>
   <meta name="description" content="Pick a South Florida restaurant, see its signature dishes, and cook a home version with TheMealDB recipes.">
-  <link rel="stylesheet" href="/placeholder.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <script type="module" src="/js/app.js"></script>
 </head>
-<body>
-  <main>
-    <h1>South Florida Home Kitchen</h1>
-    <p>Pick a South Florida restaurant, see its signature dishes, and cook a home version with recipes from TheMealDB.</p>
-    <p>The app is being built. This page confirms the site deploys.</p>
-    <p><a href="https://github.com/AmberSol1225/End-of-Term-Project-ISM6427C">Project on GitHub</a></p>
+<body class="page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner container">
+      <a class="site-brand" href="/"><span class="site-brand-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg></span>SoFlo Plates</a>
+      <nav class="site-nav" aria-label="Main"><a href="/" data-nav="home">Home</a><a href="/restaurants" data-nav="restaurants">Restaurants</a><a href="/search" data-nav="search">Search</a><a href="/saved" data-nav="saved">Saved</a><a href="/console/">Agents</a><a href="/how-it-works">How it works</a><a href="/resources">Resources</a><a href="/guide/">Guide</a><a href="/auth/login.html">Sign in</a></nav>
+      <form class="header-search" role="search" action="/search" method="get" data-route-form>
+        <label class="visually-hidden" for="hq">Search recipes and restaurants</label>
+        <input id="hq" class="input" type="search" name="q" maxlength="64" autocomplete="off" placeholder="Search">
+        <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+      </form>
+    </div>
+  </header>
+  <main id="main" class="container section" tabindex="-1">
+    <div id="offline-region" role="status"></div>
+    <noscript><p class="alert alert-warning">The restaurant and recipe pages need JavaScript. <a class="link" href="/how-it-works">How it works</a>, <a class="link" href="/resources">Resources</a> and the <a class="link" href="/guide/">Guide</a> work without it.</p></noscript>
+    <div id="view"></div>
   </main>
-  <footer>
-    <p>Recipe data and imagery will come from <a href="https://www.themealdb.com/">TheMealDB</a>.</p>
+  <footer class="site-footer">
+    <div class="container stack">
+      <nav aria-label="Footer"><ul class="footer-links"><li><a href="/">Home</a></li><li><a href="/restaurants">Restaurants</a></li><li><a href="/search">Search</a></li><li><a href="/saved">Saved</a></li><li><a href="/console/">Agents</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/resources">Resources</a></li><li><a href="/guide/">Guide</a></li><li><a href="/auth/login.html">Sign in</a></li><li><button type="button" id="install-btn" class="btn btn-ghost btn-sm" hidden>Install app</button></li></ul></nav>
+      <p class="attribution">Recipe data and imagery: <a href="https://www.themealdb.com/" target="_blank" rel="noopener noreferrer">TheMealDB<span class="visually-hidden"> (opens in a new tab)</span></a> (https://www.themealdb.com/). Not affiliated with the restaurants listed.</p>
+    </div>
   </footer>
+  <nav class="tab-bar glass" aria-label="Main"><a class="tab-bar-item" href="/" data-nav="home"><span class="tab-bar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></span><span>Home</span></a><a class="tab-bar-item" href="/restaurants" data-nav="restaurants"><span class="tab-bar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg></span><span>Restaurants</span></a><a class="tab-bar-item" href="/search" data-nav="search"><span class="tab-bar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/><path d="m21 21-4.3-4.3"/></svg></span><span>Search</span></a><a class="tab-bar-item" href="/saved" data-nav="saved"><span class="tab-bar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></span><span>Saved</span></a><a class="tab-bar-item" href="/console/"><span class="tab-bar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 8V4H8"/><path d="M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span>Agents</span></a></nav>
+  <dialog id="ios-install-sheet" class="sheet glass glass--thick" closedby="any" aria-labelledby="ios-h">
+    <div class="sheet-grabber" aria-hidden="true"></div>
+    <h2 id="ios-h" class="title-1" tabindex="-1">Install SoFlo Plates</h2>
+    <ol class="ios-steps stack-sm">
+      <li>Open the Share menu in your browser. <span class="ios-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg></span></li>
+      <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+      <li>Tap <strong>Add</strong>.</li>
+    </ol>
+    <p class="caption">In Safari the Share button is in the toolbar. Other browsers on iPhone put it in their menu.</p>
+    <div class="sheet-actions"><button type="button" class="btn btn-primary" data-install-close>Got it</button></div>
+  </dialog>
+  <div id="status-region" class="visually-hidden" role="status"></div>
+  <div id="toast-region" role="status"></div>
 </body>
 </html>

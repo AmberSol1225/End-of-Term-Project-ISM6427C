@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b7a75" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121314" media="(prefers-color-scheme: dark)">
+  <title>How it works · SoFlo Plates</title>
+  <meta name="description" content="Where SoFlo Plates gets its restaurants, dishes and recipes, what the labels mean, and how saving offline and the Agent Console work.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <script type="module" src="/js/chrome.js"></script>
+</head>
+<body class="page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner container">
+      <a class="site-brand" href="/"><span class="site-brand-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg></span>SoFlo Plates</a>
+      <nav class="site-nav" aria-label="Main"><a href="/" data-nav="home">Home</a><a href="/restaurants" data-nav="restaurants">Restaurants</a><a href="/search" data-nav="search">Search</a><a href="/saved" data-nav="saved">Saved</a><a href="/console/">Agents</a><a href="/how-it-works" aria-current="page">How it works</a><a href="/resources">Resources</a><a href="/guide/">Guide</a><a href="/auth/login.html">Sign in</a></nav>
+      <form class="header-search" role="search" action="/search" method="get" data-route-form>
+        <label class="visually-hidden" for="hq">Search recipes and restaurants</label>
+        <input id="hq" class="input" type="search" name="q" maxlength="64" autocomplete="off" placeholder="Search">
+        <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+      </form>
+    </div>
+  </header>
+  <main id="main" class="container container--reading section prose" tabindex="-1">
+    <h1 class="page-title" tabindex="-1">How it works</h1>
+    <p class="lead">SoFlo Plates helps you cook a home version of South Florida's favorite dishes. Here is where everything comes from, in plain words.</p>
+
+    <h2 id="what">What this app does</h2>
+    <p>Pick a South Florida restaurant, see its signature dishes, and open a recipe you can cook at home. You don't need an account for any of that.</p>
+
+    <h2 id="sources">Where the information comes from</h2>
+    <ul>
+      <li><em>Restaurants and dishes</em> come from a list our team keeps by hand. For each restaurant and dish we save a link to where we found it (the restaurant's own menu or local press) and the date we last checked. We don't copy from review sites or delivery apps.</li>
+      <li><em>Recipes, photos and videos</em> come from TheMealDB, a free community recipe database. TheMealDB doesn't know about restaurants. We match each dish to the closest recipe we can find.</li>
+      <li>These are home-cook versions inspired by the restaurant's dish. They are not the restaurant's own recipes. We're not affiliated with the restaurants listed.</li>
+    </ul>
+
+    <h2 id="picks">Today's pick and the next few days</h2>
+    <p>Each day the app picks one dish to feature. We choose from signature dishes that have a home recipe (a close match or a similar dish). The choice is a fixed daily draw: dishes with a better signature rank and a closer match come up more often, and the same dish never appears two days in a row. Everyone sees the same pick on the same day, and it changes at midnight Eastern time.</p>
+    <p>It is not a "most popular" list. TheMealDB has no popularity information, and we don't track what people cook, so we can't say what's trending. "Why this one" on the card lists the real reasons we chose it.</p>
+
+    <h2 id="labels">The three labels</h2>
+    <ul>
+      <li><strong>Signature dish #1, #2&hellip;</strong> is our team's own ordering of a restaurant's best-known dishes, based on its menu and local press. It is not a rating.</li>
+      <li><strong>Close match, Similar dish, No home recipe yet</strong> says how near the recipe is to the restaurant's dish. We compare the names, the cuisine, the type of dish and the main ingredients.
+        <ul>
+          <li><em>Close match:</em> a very similar name, cuisine and ingredients.</li>
+          <li><em>Similar dish:</em> the same idea with some differences, so read the ingredients first.</li>
+          <li><em>No home recipe yet:</em> we couldn't find a recipe close enough, so we show none instead of a wrong one.</li>
+        </ul>
+      </li>
+      <li><strong>Recipe completeness, for example 90/100</strong> shows how complete the recipe page is: how many ingredients have amounts, whether there are clear steps, a photo, a video and a link to the original. It is not a rating and it doesn't tell you how a dish tastes.</li>
+    </ul>
+    <p>We never call anything "top rated", because we have no ratings.</p>
+
+    <h2 id="offline">Saving and offline</h2>
+    <p>Tap <strong>Save for offline</strong> on a recipe and it stays on your phone with its photo, so you can cook with no signal. Recipes you open recently may also work offline for a while. Saved recipes live only in your browser. If you don't open the site for about a week, Safari on iPhone can clear them. Adding the app to your Home Screen and opening it now and then helps. You can always download a recipe again when you're online.</p>
+    <p><strong>Installing:</strong> on Android, tap <strong>Install</strong>. On iPhone, open the Share menu and choose <strong>Add to Home Screen</strong>.</p>
+
+    <h2 id="privacy">Privacy</h2>
+    <ul>
+      <li>Browsing, searching and saving recipes needs no account and no sign-in.</li>
+      <li>Saved recipes and ticked ingredients stay on your device.</li>
+      <li>If you choose "Sort by distance" on the Restaurants page, our host estimates your area from your internet address for that one request. We use it to sort the list and we don't save it.</li>
+      <li>We don't run ads, and the app doesn't load trackers from other companies. Our host, Netlify, may keep ordinary server logs.</li>
+      <li>If you press "Play video here" on a recipe, the video loads from YouTube's privacy-enhanced player. Nothing loads from YouTube until you do.</li>
+    </ul>
+    <p class="note">Wording to be confirmed by the project lead and the security expert before launch.</p>
+
+    <h2 id="console">The Agent Console and Approve</h2>
+    <p>The team that builds this app uses a private tool called the Agent Console. In it, AI helpers (powered by Claude, from Anthropic) can suggest changes to the site, like fixing a word or adding a dish. A suggestion is only a draft. Nothing changes until a person reviews the exact changes and presses <strong>Approve</strong>. Approving publishes the change to the live site, so the console asks again before it does. There are files the helpers can never change, and the app checks that every time. Only the project lead can open the console. AI-written suggestions can be wrong, which is why a person reads each one first.</p>
+
+    <h2 id="signin">Signing in</h2>
+    <p>Sign-in is only for the team. It is handled by Supabase, a service that stores accounts and sends the emails. You can use an email and password or "Continue with Google". Console accounts also need a six-digit code from an authenticator app, which adds a second check. We never see your Google password. The recipe pages don't use Supabase at all, so they work even if sign-in is down.</p>
+
+    <h2 id="credits">Credits and licences</h2>
+    <p>Recipe data and imagery: <a class="link" href="https://www.themealdb.com/" target="_blank" rel="noopener noreferrer">TheMealDB<span class="visually-hidden"> (opens in a new tab)</span></a> (https://www.themealdb.com/). Each recipe links back to its TheMealDB page. Icons are open-licence or our own. We use your phone's own system font and no Apple fonts, symbols or logos. Not affiliated with the restaurants listed.</p>
+
+    <h2 id="safety">Safety note</h2>
+    <p>Recipes aren't checked for allergies or diets. Read every ingredient, and follow the cooking times and temperatures on the recipe.</p>
+
+    <h2 id="more">Where to learn more</h2>
+    <p><a class="link" href="/resources">Resources</a> lists every link this project relies on. The <a class="link" href="/guide/">Guide</a> walks through setting it up and publishing changes.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="container stack">
+      <nav aria-label="Footer"><ul class="footer-links"><li><a href="/">Home</a></li><li><a href="/restaurants">Restaurants</a></li><li><a href="/search">Search</a></li><li><a href="/saved">Saved</a></li><li><a href="/console/">Agents</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/resources">Resources</a></li><li><a href="/guide/">Guide</a></li><li><a href="/auth/login.html">Sign in</a></li></ul></nav>
+      <p class="attribution">Recipe data and imagery: <a href="https://www.themealdb.com/" target="_blank" rel="noopener noreferrer">TheMealDB<span class="visually-hidden"> (opens in a new tab)</span></a> (https://www.themealdb.com/). Not affiliated with the restaurants listed.</p>
+    </div>
+  </footer>
+  <nav class="tab-bar glass" aria-label="Main"><a class="tab-bar-item" href="/" data-nav="home"><span class="tab-bar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></span><span>Home</span></a><a class="tab-bar-item" href="/restaurants" data-nav="restaurants"><span class="tab-bar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg></span><span>Restaurants</span></a><a class="tab-bar-item" href="/search" data-nav="search"><span class="tab-bar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/><path d="m21 21-4.3-4.3"/></svg></span><span>Search</span></a><a class="tab-bar-item" href="/saved" data-nav="saved"><span class="tab-bar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></span><span>Saved</span></a><a class="tab-bar-item" href="/console/"><span class="tab-bar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 8V4H8"/><path d="M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span>Agents</span></a></nav>
+</body>
+</html>

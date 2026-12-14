@@ -1,0 +1,115 @@
+/* Ines: page-specific CSS for the public pages. Builds on tokens.css and app.css only (load them first).
+   No inline styles anywhere (CSP): everything that needs styling has a class here. */
+
+/* ---------- Chrome ---------- */
+.site-brand-mark svg { width: 18px; height: 18px; }
+.site-brand { white-space: nowrap; }
+.site-header-inner.container { max-width: 1240px; }
+.site-nav a { padding-inline: var(--space-3); font-size: var(--type-subhead); white-space: nowrap; }
+.header-search { display: none; align-items: center; gap: var(--space-2); }
+.header-search .input { min-height: 36px; padding-block: 4px; width: 9rem; }
+@media (min-width: 1280px) { .header-search { display: flex; } }
+/* app.css hides the tab bar from 900px, but its .tab-bar rule comes later in the file and wins. Say it again here (this file loads last). */
+@media (min-width: 900px) { .tab-bar { display: none; } }
+.footer-links { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; }
+.footer-links a { display: inline-flex; align-items: center; min-height: 32px; }
+.footer-links .btn { min-height: 32px; padding-inline: 0; }
+#toast-region { position: static; }
+.offline-banner { margin: 0 0 var(--space-4); }
+#offline-region:empty { display: none; }
+main:focus { outline: none; }
+.note, small.note { font-size: var(--type-caption); color: var(--text-secondary); font-style: italic; }
+
+/* ---------- Shared bits ---------- */
+h1, h2, h3, .card-title, .list-item-title, .hero-title { overflow-wrap: anywhere; }
+.page > main > #view > * + *, #view > .stack-lg > * { min-width: 0; }
+#view > .page-title, .recipe-title { margin-block: var(--space-2) var(--space-4); }
+.back-link { margin-inline-start: calc(-1 * var(--space-3)); }
+.plain-list { list-style: disc; padding-inline-start: var(--space-5); display: flex; flex-direction: column; gap: var(--space-1); }
+.disclosure { background: var(--surface-raised); border: 1px solid var(--hairline); border-radius: var(--radius-control); }
+.disclosure > summary { display: flex; align-items: center; min-height: var(--tap-min); padding: var(--space-2) var(--space-4); font-weight: var(--weight-semibold); cursor: pointer; color: var(--accent-text); }
+.disclosure-body { padding: 0 var(--space-4) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+.photo-placeholder { width: 100%; height: 100%; min-height: 96px; display: grid; place-items: center; background: var(--surface-sunken); color: var(--text-secondary); }
+.photo-placeholder svg { width: 40px; height: 40px; }
+.state-actions { justify-content: center; }
+.thumb { width: 56px; height: 56px; flex: none; border-radius: var(--radius-control); overflow: hidden; background: var(--surface-sunken); }
+.thumb img, .thumb .photo-placeholder { width: 100%; height: 100%; object-fit: cover; min-height: 0; }
+.hero-skeleton { min-height: 280px; }
+.hero-skeleton .hero-media { aspect-ratio: 4 / 3; border-radius: 0; }
+.skeleton-list .list-item { min-height: 64px; }
+.sort-host { align-items: flex-start; }
+.cluster .input { flex: 1; min-width: 12rem; }
+
+/* ---------- Home ---------- */
+.hero .hero-actions { margin-top: var(--space-2); }
+.hero .hero-actions .btn, .hero .chip { position: relative; z-index: 3; }
+.hero .hero-save { background: #fff; color: #0a5f5a; border-color: #fff; }
+.hero .card-link { position: static; }
+.days-scroller { overflow: hidden; border-radius: var(--radius-card); }
+.days-scroller .scroller { margin-inline: 0; padding-inline: 0; overflow-x: auto; list-style: none; }
+.days-scroller:focus-visible { outline-offset: 2px; }
+.days-list > li { flex: 0 0 min(72%, 260px); }
+@media (max-width: 360px) {
+  .days-list { flex-direction: column; overflow: visible; }
+  .days-list > li { flex-basis: auto; }
+  .days-nav { display: none; }
+}
+.install-card { margin-block: var(--space-4); }
+
+/* ---------- Restaurant ---------- */
+.dish-grid { list-style: none; }
+.dish-card .card-media { aspect-ratio: 4 / 3; }
+.dish-extras .disclosure > summary { font-size: var(--type-subhead); }
+
+/* ---------- Recipe ---------- */
+.recipe-top { margin-bottom: var(--space-2); }
+.recipe-hero { border-radius: var(--radius-card); overflow: hidden; aspect-ratio: 1 / 1; max-height: 28rem; background: var(--surface-sunken); }
+.recipe-hero img { width: 100%; height: 100%; object-fit: cover; }
+.recipe-skeleton { aspect-ratio: 4 / 3; border-radius: var(--radius-card); }
+.recipe { padding-bottom: calc(var(--tap-min) + var(--space-8)); }
+.measure-blank { color: var(--text-secondary); font-weight: var(--weight-regular); font-style: italic; }
+.kitchen-more, .wake-field { display: none; }
+.kitchen .kitchen-more { display: block; }
+.kitchen .wake-field { display: flex; }
+.kitchen .wake-field[hidden] { display: none; }
+.kitchen .recipe-chips, .kitchen .recipe-helps { display: none; }
+.kitchen .recipe-steps li, .kitchen .ingredients label { font-size: calc(var(--type-body) * 1.25); line-height: 1.5; }
+.kitchen .ingredients label { min-height: 56px; }
+.kitchen .recipe-steps li { min-height: 56px; }
+.kitchen .ingredients input[type="checkbox"] { width: 28px; height: 28px; }
+.recipe-bar {
+  position: sticky; z-index: 10; display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; padding: var(--space-2);
+  border-radius: var(--radius-card);
+  bottom: calc(var(--tabbar-h) + var(--space-4) + env(safe-area-inset-bottom));
+}
+@media (min-width: 900px) { .recipe-bar { bottom: var(--space-4); } }
+.video-box iframe { width: 100%; max-width: 560px; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: var(--radius-control); }
+.inspired { font-size: var(--type-callout); }
+.jump .chip { text-decoration: none; }
+
+/* ---------- Saved ---------- */
+.saved-row { display: flex; align-items: center; gap: var(--space-2); padding-inline-end: var(--space-3); }
+.saved-row .list-item { flex: 1; min-width: 0; }
+.saved-list > li + li { border-top: 1px solid var(--hairline); }
+
+/* ---------- Install sheet (iOS help) ---------- */
+.ios-steps { padding-inline-start: var(--space-6); }
+.ios-share { display: inline-flex; vertical-align: middle; }
+.ios-share svg { width: 20px; height: 20px; }
+dialog.sheet h2:focus { outline: none; }
+
+/* ---------- Static pages (How it works, Resources, Guide) ---------- */
+.prose { display: flex; flex-direction: column; gap: var(--space-4); padding-block: var(--space-4) var(--space-10); }
+.prose h2 { font-size: var(--type-title2); line-height: 1.25; margin-top: var(--space-4); }
+.prose p, .prose li { line-height: var(--lh-reading); max-width: var(--reading-max); }
+.prose ul, .prose ol { padding-inline-start: var(--space-6); display: flex; flex-direction: column; gap: var(--space-2); }
+.prose ul ul { margin-top: var(--space-2); }
+.prose .lead { font-size: var(--type-callout); color: var(--text-secondary); }
+.prose a:not(.btn) { color: var(--accent-text); text-decoration: underline; text-underline-offset: 0.18em; }
+.prose code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surface-sunken); padding: 0 var(--space-1); border-radius: 6px; overflow-wrap: anywhere; }
+.prose section { display: flex; flex-direction: column; gap: var(--space-3); }
+.resource-list { list-style: none; padding-inline-start: 0 !important; }
+.resource-list li { overflow-wrap: anywhere; }
+.toc { background: var(--surface-raised); border: 1px solid var(--hairline); border-radius: var(--radius-card); padding: var(--space-4); }
+.toc ol { margin-top: var(--space-2); }
+.done { background: var(--success-soft); color: var(--text); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); }

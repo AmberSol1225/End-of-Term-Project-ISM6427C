@@ -1,0 +1,132 @@
+/* Agent Console (Ines). Built on tokens.css and app.css only: no new colours, no inline styles (CSP style-src 'self').
+   Glass is for controls (header, composer, decision bar, sheets). Text blocks, diffs and cards are opaque. */
+
+.console-main { padding-block: var(--space-4) var(--space-8); scroll-margin-top: calc(var(--header-h) + var(--space-4)); }
+.console-main:focus { outline: none; }
+.console-tag { font-size: var(--type-caption); font-weight: var(--weight-semibold); padding: 2px var(--space-2); border-radius: var(--radius-control); border: 1px solid var(--separator); color: var(--text-secondary); }
+.console-nav { display: flex; gap: var(--space-1); margin-inline-start: auto; }
+.console-nav a {
+  display: inline-flex; align-items: center; min-height: var(--tap-min); padding-inline: var(--space-3);
+  border-radius: var(--radius-pill); color: var(--text); text-decoration: none; font-weight: var(--weight-semibold); font-size: var(--type-callout);
+}
+.console-nav a:hover { background: var(--surface-sunken); }
+.console-nav a[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
+.console-account { margin-inline-start: var(--space-2); }
+.console-nav[hidden] + .console-account { margin-inline-start: auto; }
+.site-header-inner { flex-wrap: wrap; row-gap: 0; }
+.console-footer-nav a { display: inline-flex; align-items: center; min-height: var(--tap-min); }
+
+.console-plain { list-style: none; padding: 0; margin: 0; }
+.console-mono { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.console-skel-card { height: 96px; border-radius: var(--radius-card); }
+.console-actions-row { gap: var(--space-2); }
+.console-gate { max-width: 36rem; }
+
+/* Agents */
+.console-agents { align-items: stretch; }
+.console-agent .card-footer { margin-top: auto; }
+.console-clamp { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.console-files { padding-inline-start: var(--space-4); list-style: disc; font-size: var(--type-footnote); }
+.console-files[hidden] { display: none; }
+
+/* Chat */
+.console-log { min-height: 8rem; }
+.console-body > p + p { margin-top: var(--space-2); }
+.console-body { white-space: pre-wrap; }
+.msg-user, .msg-agent { max-width: min(88%, 44rem); }
+.console-note { font-size: var(--type-subhead); color: var(--text-secondary); margin-top: var(--space-2); white-space: normal; }
+.console-typing { min-height: 1.4em; }
+.console-reason { color: var(--text); font-weight: var(--weight-semibold); }
+.console-reason:empty { display: none; }
+.console-empty { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) 0; }
+.console-about { background: var(--surface-raised); border: 1px solid var(--hairline); border-radius: var(--radius-control); padding: var(--space-2) var(--space-4); }
+.console-about summary { min-height: var(--tap-min); display: flex; align-items: center; cursor: pointer; font-weight: var(--weight-semibold); }
+.console-about[open] summary { margin-bottom: var(--space-2); }
+.console-composer {
+  position: sticky; z-index: 5; bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-card);
+}
+.console-composer textarea {
+  width: 100%; min-height: 72px; max-height: 40vh; padding: var(--space-3) var(--space-4); resize: vertical;
+  background: var(--surface-raised); color: var(--text); border: 1px solid var(--separator); border-radius: var(--radius-control); font-size: var(--type-callout);
+}
+.console-composer textarea:disabled { opacity: 0.6; }
+.console-modes { border: 0; margin: 0; padding: 0; min-width: 0; }
+.console-modes legend { padding: 0; }
+.console-radio { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min); padding-inline: var(--space-2) var(--space-3); cursor: pointer; font-weight: var(--weight-semibold); }
+.console-job .console-steps { padding-inline-start: var(--space-6); font-size: var(--type-subhead); display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-2); }
+.console-job summary, .console-file-diff > summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; gap: var(--space-2); }
+.console-proposal-card { max-width: 32rem; }
+.console-inline-error:focus { outline: none; }
+
+/* Proposals and review */
+.console-filter { max-width: 16rem; }
+.console-status { display: flex; align-items: center; gap: var(--space-2); }
+.console-summary { max-width: var(--reading-max); }
+.console-file-row { flex-wrap: wrap; }
+.console-mark { width: 1.5em; text-align: center; font-weight: var(--weight-bold); flex: none; }
+.console-file-row[data-allowed="false"] .console-mark { color: var(--danger); }
+.console-file-row[data-allowed="true"] .console-mark { color: var(--success); }
+.console-file-diff { border: 1px solid var(--hairline); border-radius: var(--radius-control); background: var(--surface-raised); overflow: hidden; }
+.console-file-diff > summary { padding: 0 var(--space-3); }
+.console-file-h { font-size: var(--type-subhead); font-weight: var(--weight-semibold); margin: 0; }
+.console-diff {
+  margin: 0; overflow-x: auto; max-width: 100%; background: var(--surface-raised); color: var(--text);
+  border-top: 1px solid var(--hairline);
+  font-family: var(--font-mono); font-size: var(--type-footnote); line-height: 1.5; white-space: pre; tab-size: 2;
+}
+.console-diff:focus-visible { outline-offset: -3px; }
+.console-diff code { display: block; min-width: max-content; font: inherit; }
+.dl { display: flex; gap: var(--space-2); padding: 0 var(--space-3); border-inline-start: 4px solid transparent; }
+.dl-mark { flex: none; width: 1.2ch; text-align: center; font-weight: var(--weight-bold); user-select: none; }
+.dl-text { flex: 1; }
+.dl-add { background: var(--diff-add-bg); border-inline-start-color: var(--success); }
+.dl-del { background: var(--diff-del-bg); border-inline-start-color: var(--danger); }
+.dl-hunk { background: var(--surface-sunken); color: var(--text-secondary); border-inline-start-color: var(--separator); }
+.console-wrap .console-diff { white-space: pre-wrap; }
+.console-wrap .console-diff code { min-width: 0; }
+.console-wrap .dl-text { overflow-wrap: anywhere; min-width: 0; }
+.console-review { padding-bottom: calc(8rem + env(safe-area-inset-bottom)); }
+.console-result:empty { display: none; }
+.console-result:focus { outline: none; }
+.console-bar {
+  position: fixed; z-index: var(--z-tabbar); inset-inline: 0; bottom: 0; margin-inline: auto; max-width: 720px;
+  padding: var(--space-3) max(var(--space-4), env(safe-area-inset-left)) calc(var(--space-3) + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: var(--space-2);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+.console-bar-actions { display: flex; justify-content: space-between; gap: var(--space-3); }
+.console-bar-actions .btn { flex: 1; }
+[aria-disabled="true"].btn { opacity: 0.6; cursor: not-allowed; }
+html:has(.console-review) { scroll-padding-bottom: 9rem; }
+
+/* Dialogs: alert (Approve, Reject) and the account sheet. Native <dialog>, opened with showModal(). */
+dialog.console-alert, dialog.console-sheet {
+  width: min(92vw, 28rem); max-height: 90dvh; overflow-y: auto; padding: var(--space-5); border: 1px solid var(--separator);
+  border-radius: var(--radius-card); background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow-sheet);
+}
+dialog.console-alert::backdrop, dialog.console-sheet::backdrop { background: var(--overlay); }
+dialog.console-alert[open], dialog.console-sheet[open] { display: flex; flex-direction: column; gap: var(--space-3); }
+dialog.console-alert h2:focus, dialog.console-sheet h2:focus { outline: none; }
+.console-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-2); }
+.console-actions--alert { justify-content: space-between; }
+.console-actions--alert .btn { flex: 1; min-width: 7rem; }
+@media (max-width: 599px) { dialog.console-sheet { margin-block-end: 0; width: 100vw; max-width: 100vw; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; } }
+dialog textarea { width: 100%; min-height: 72px; padding: var(--space-3); background: var(--surface-raised); color: var(--text); border: 1px solid var(--separator); border-radius: var(--radius-control); font-size: var(--type-callout); }
+
+@media (min-width: 900px) {
+  .console-composer { bottom: var(--space-4); }
+  .console-bar { border-radius: var(--radius-card); bottom: var(--space-4); }
+}
+@media (prefers-reduced-motion: reduce) { .console * { animation: none !important; transition: none !important; } }
+@media (forced-colors: active) {
+  .dl-add .dl-mark, .dl-del .dl-mark { forced-color-adjust: none; }
+  .console-bar { border: 1px solid CanvasText; }
+}
+
+.console-check { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min); cursor: pointer; font-size: var(--type-subhead); }
+.console-chat-notes { padding-block: var(--space-2); }
+.console-composer { gap: var(--space-1); }
+.console-composer .cluster { gap: var(--space-2); }
+.console-composer textarea { min-height: 56px; }
+.console-modes .console-radio { min-height: var(--tap-min); }

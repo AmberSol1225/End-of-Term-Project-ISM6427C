@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b7a75" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121314" media="(prefers-color-scheme: dark)">
+  <title>Step-by-step guide · SoFlo Plates</title>
+  <meta name="description" content="From an empty account to a live SoFlo Plates site: GitHub, Supabase, Netlify, the Agent Console, approving changes and rolling back.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/pages.css">
+  <script type="module" src="/js/chrome.js"></script>
+</head>
+<body class="page page--bare">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner container">
+      <a class="site-brand" href="/"><span class="site-brand-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg></span>SoFlo Plates</a>
+      <nav class="site-nav" aria-label="Main"><a href="/" data-nav="home">Home</a><a href="/restaurants" data-nav="restaurants">Restaurants</a><a href="/search" data-nav="search">Search</a><a href="/saved" data-nav="saved">Saved</a><a href="/console/">Agents</a><a href="/how-it-works">How it works</a><a href="/resources">Resources</a><a href="/guide/" aria-current="page">Guide</a><a href="/auth/login.html">Sign in</a></nav>
+      <form class="header-search" role="search" action="/search" method="get" data-route-form>
+        <label class="visually-hidden" for="hq">Search recipes and restaurants</label>
+        <input id="hq" class="input" type="search" name="q" maxlength="64" autocomplete="off" placeholder="Search">
+        <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+      </form>
+    </div>
+  </header>
+  <main id="main" class="container container--reading section prose" tabindex="-1">
+    <h1 class="page-title" tabindex="-1">Step-by-step guide</h1>
+    <p class="lead">From an empty account to a live site you can change safely. About an hour the first time. You need accounts at GitHub, Netlify and Supabase (all free to start), and, for the console, an Anthropic account with the Claude API.</p>
+    <nav aria-label="Contents" class="toc"><h2 class="title-3">Contents</h2>
+      <ol>
+        <li><a class="link" href="#step-1">Get the code</a></li>
+        <li><a class="link" href="#step-2">Set up Supabase</a></li>
+        <li><a class="link" href="#step-3">Deploy on Netlify</a></li>
+        <li><a class="link" href="#step-4">Make yourself super_admin</a></li>
+        <li><a class="link" href="#step-5">Use the Agent Console</a></li>
+        <li><a class="link" href="#step-6">Approve a change</a></li>
+        <li><a class="link" href="#step-7">Roll back</a></li>
+      </ol>
+    </nav>
+    <section aria-labelledby="before"><h2 id="before">Before you start</h2>
+      <ul>
+        <li>Never paste a Supabase secret key, a <code>service_role</code> key or any password into this project, GitHub or Netlify. This app only uses the Supabase project address and the <strong>publishable</strong> key, which are safe to share.</li>
+        <li>Keep passwords in a password manager.</li>
+      </ul>
+    </section>
+    <section aria-labelledby="step-1"><h2 id="step-1">1. Get the code and run it</h2><ol>
+      <li>Open the project on GitHub: <a class="link" href="https://github.com/AmberSol1225/End-of-Term-Project-ISM6427C" target="_blank" rel="noopener noreferrer">https://github.com/AmberSol1225/End-of-Term-Project-ISM6427C<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+      <li>Make your own copy (fork) or use the repository you were given.</li>
+      <li>To run it on your computer, follow the <strong>"Local development"</strong> section of the <a class="link" href="https://github.com/AmberSol1225/End-of-Term-Project-ISM6427C#local-development" target="_blank" rel="noopener noreferrer">README<span class="visually-hidden"> (opens in a new tab)</span></a>. Use exactly the commands it lists.</li>
+    </ol><p class="done"><strong>Done when:</strong> the site opens on your computer and shows the restaurant list.</p></section><section aria-labelledby="step-2"><h2 id="step-2">2. Set up Supabase (sign-in)</h2><p>Supabase stores accounts and sends the sign-in emails. Menu names may have moved; use them as a guide.</p><ol>
+      <li><strong>Create a project.</strong> Make a free Supabase account, an organisation and a project. Pick a region in the US East, close to Netlify's default (Ohio). Save the database password in your password manager. The app never uses it.</li>
+      <li><strong>Copy two values.</strong> In <em>Settings &rarr; API Keys</em> copy the <strong>project URL</strong> and the <strong>publishable key</strong> (it starts with <code>sb_publishable_</code>). Do <strong>not</strong> create or copy a secret key. When the app works, turn off the older <code>anon</code> and <code>service_role</code> keys.</li>
+      <li><strong>Signing keys.</strong> In <em>Settings &rarr; JWT signing keys</em> check that an <strong>asymmetric</strong> key (ES256 is recommended) is in use. If not, follow "Migrate JWT secret" in Supabase's signing-keys guide.</li>
+      <li><strong>Web addresses.</strong> In <em>Authentication &rarr; URL Configuration</em> set the Site URL to your Netlify address (you get it in step 3 below; come back and fill it in). Add exactly these redirect URLs and nothing else: <code>https://&lt;your-site&gt;.netlify.app/auth/callback.html</code> and <code>https://&lt;your-site&gt;.netlify.app/auth/reset.html</code>. Don't add wildcard (<code>**</code>) addresses.</li>
+      <li><strong>Email sign-in.</strong> In <em>Authentication &rarr; Sign In / Providers &rarr; Email</em>, turn it on with <strong>Confirm email</strong> on and a minimum password length of 12. Turn <strong>new sign-ups off</strong> (invite-only) and invite your team from <em>Authentication &rarr; Users</em>. Turn anonymous sign-ins off. (<code>docs/security-supabase-auth.md</code> section 6 explains why.)</li>
+      <li><strong>Google (optional).</strong> In the Google Cloud console create an OAuth client of type <em>Web application</em>. Set its redirect address to <code>https://&lt;project-ref&gt;.supabase.co/auth/v1/callback</code>. Paste the client ID and secret into <em>Authentication &rarr; Sign In / Providers &rarr; Google</em>. The Google secret lives <strong>only</strong> in Supabase. <small class="note">The Google-specific steps were not checked against Google; follow Supabase's page.</small></li>
+      <li><strong>Email delivery.</strong> Supabase's built-in sender only emails your own team, sends at most 2 emails an hour, and isn't meant for real use. Set up <strong>custom SMTP</strong> in <em>Authentication &rarr; SMTP settings</em> with an email provider you choose. This can cost money, so it's your call. The SMTP password lives only in Supabase.</li>
+      <li><strong>Database.</strong> Open <em>SQL Editor</em> and run the profiles SQL from <code>docs/security-supabase-auth.md</code> section 3.1 (open it from the repository, link below). Then run the checks listed there.</li>
+      <li><strong>Keep it awake.</strong> Free Supabase projects can pause after a week with no use. Put a weekly reminder in your calendar.</li>
+    </ol>
+    <p>Link: <a class="link" href="https://github.com/AmberSol1225/End-of-Term-Project-ISM6427C/blob/main/docs/security-supabase-auth.md" target="_blank" rel="noopener noreferrer">docs/security-supabase-auth.md on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a> <small class="note">unconfirmed: address derived from the repository and the main branch</small></p><p class="done"><strong>Done when:</strong> you have a project address and a publishable key, and the profiles SQL ran without an error.</p></section><section aria-labelledby="step-3"><h2 id="step-3">3. Deploy on Netlify</h2><ol>
+      <li>In Netlify choose <strong>Add new project &rarr; Import from Git</strong> and pick the repository. Netlify reads its settings from the file <code>netlify.toml</code> in the project, so leave the build command and folders as it fills them in. Don't change them here.</li>
+      <li>In <em>Site configuration &rarr; Environment variables</em> add these, <strong>typing them in Netlify, never in a file</strong>:
+        <ul>
+          <li><code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code> (the two values from step 2; not secret, but still set here)</li>
+          <li><code>ANTHROPIC_API_KEY</code> (secret, for the Agent Console)</li>
+          <li><code>GITHUB_TOKEN</code> (secret): a <strong>fine-grained personal access token</strong> for <strong>this repository only</strong> with <strong>Contents: Read and write</strong> and an expiry date, and <strong>no</strong> Workflows permission</li>
+          <li><code>GITHUB_REPO</code> (<code>AmberSol1225/End-of-Term-Project-ISM6427C</code>) and <code>GITHUB_BRANCH</code> (<code>main</code>)</li>
+          <li><code>INTERNAL_SECRET</code>: at least 32 random bytes, used for nothing else</li>
+          <li>Optional: <code>MEALDB_API_KEY</code> (default <code>1</code> is for learning projects), <code>CLAUDE_DAILY_TOKEN_BUDGET</code>, <code>MAX_APPROVALS_PER_DAY</code> (default 10)</li>
+          <li>Never add a Supabase secret key or <code>service_role</code> key.</li>
+        </ul></li>
+      <li>Deploy. When it finishes, open <code>/api/config</code> on your site. It should show the Supabase address and publishable key and nothing else.</li>
+      <li>Go back to Supabase step 4 and enter your real Netlify address, then tell the person who maintains <code>netlify.toml</code> the project reference so the security rules allow exactly that address.</li>
+    </ol><p class="done"><strong>Done when:</strong> the site loads, restaurants appear, and <code>/api/config</code> answers.</p></section><section aria-labelledby="step-4"><h2 id="step-4">4. Make yourself super_admin</h2><p>Only the project lead does this, once, in Supabase's SQL editor. New accounts always start as <code>user</code> and nobody can change their own role.</p><ol>
+      <li>Sign up in the app (or accept your invitation), click the link in the confirmation email, and sign in.</li>
+      <li>Set up the authenticator app when asked.</li>
+      <li>Follow <code>docs/security-supabase-auth.md</code> section 3.4 <strong>step by step</strong>: look up your account, promote it, then list everyone who has a role. In each query change <strong>only</strong> the email address between the quotes and keep the quotes.</li>
+      <li>"Success. No rows returned" means nothing changed. The section explains why.</li>
+      <li>Check: sign out and back in. <strong>Agents</strong> should now open the console.</li>
+    </ol>
+    <p>If your own password doesn't work, or an authenticator already exists that you didn't set up, <strong>stop</strong>: someone may have registered your address first.</p><p class="done"><strong>Done when:</strong> Agents opens the console after the authenticator code.</p></section><section aria-labelledby="step-5"><h2 id="step-5">5. Use the Agent Console</h2><ol>
+      <li>Tap <strong>Agents</strong> and sign in. Enter your authenticator code.</li>
+      <li>Pick an agent. Each card shows its name, model and personality.</li>
+      <li>Use <strong>Ask</strong> for questions. The reply appears as it is written.</li>
+      <li>Use <strong>Change</strong> to ask for an edit. The agent works in the background and shows each step ("Read a file", "Drafted 2 file changes"). When it finishes you get a <strong>proposal card</strong>.</li>
+      <li>Agents can only propose. They can't publish.</li>
+    </ol><p class="done"><strong>Done when:</strong> the console shows the agent list and a reply appears when you ask a question.</p></section><section aria-labelledby="step-6"><h2 id="step-6">6. Approve a change</h2><ol>
+      <li>Open the proposal card and tap <strong>Review changes</strong>. Read every file and every added (+) and removed (&minus;) line.</li>
+      <li>If a file says <strong>Blocked</strong>, the console won't let you approve it. Ask the agent to change its proposal.</li>
+      <li>Tap <strong>Approve&hellip;</strong>. A box asks: "Publish {n} file changes to the live site?" and reminds you: "This commits to main and redeploys the live site."</li>
+      <li>Tap <strong>Publish</strong>. You'll see the commit number and a link to it.</li>
+      <li>Netlify rebuilds the site. When it's ready, people who have the app open see "New version available".</li>
+    </ol>
+    <p>There is a daily limit on approvals (10 by default) because each one triggers a build.</p><p class="done"><strong>Done when:</strong> you see the commit link and, a minute or two later, the change is live.</p></section><section aria-labelledby="step-7"><h2 id="step-7">7. Roll back</h2><p>If a published change breaks the site:</p><ol>
+      <li>In Netlify open your site's <strong>Deploys</strong> list and choose an earlier deploy that worked. Use its option to publish that deploy again <small class="note">the button's exact name was not checked; look for "Publish deploy"</small>. The old version is live in seconds.</li>
+      <li><strong>That doesn't undo the commit.</strong> The bad commit is still on <code>main</code>, and the next build will fail or bring it back. In GitHub, revert the commit (a "Revert" on the commit page) so <code>main</code> is good again.</li>
+      <li>If a build fails, Netlify normally keeps the last good deploy live. <small class="note">expected behaviour, not yet confirmed</small></li>
+      <li>Tell the team what happened, and ask the agent for a fixed proposal.</li>
+    </ol><p class="done"><strong>Done when:</strong> the site works again and <code>main</code> matches what's live.</p></section>
+    <section aria-labelledby="help"><h2 id="help">Where to get help</h2>
+      <p>The <a class="link" href="https://github.com/AmberSol1225/End-of-Term-Project-ISM6427C#readme" target="_blank" rel="noopener noreferrer">README on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>, the <code>docs/</code> folder in the repository, and <a class="link" href="/resources">Resources</a>.</p>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="container stack">
+      <nav aria-label="Footer"><ul class="footer-links"><li><a href="/">Home</a></li><li><a href="/restaurants">Restaurants</a></li><li><a href="/search">Search</a></li><li><a href="/saved">Saved</a></li><li><a href="/console/">Agents</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/resources">Resources</a></li><li><a href="/guide/">Guide</a></li><li><a href="/auth/login.html">Sign in</a></li></ul></nav>
+      <p class="attribution">Recipe data and imagery: <a href="https://www.themealdb.com/" target="_blank" rel="noopener noreferrer">TheMealDB<span class="visually-hidden"> (opens in a new tab)</span></a> (https://www.themealdb.com/). Not affiliated with the restaurants listed.</p>
+    </div>
+  </footer>
+</body>
+</html>
