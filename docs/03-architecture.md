@@ -203,8 +203,8 @@ Stores (as built: `STORES` in `netlify/lib/blobs.ts`; the record types there are
 | Store | Key | Value |
 |---|---|---|
 | `agent-jobs` | `jobId` (UUID) | `{id, status: queued/running/paused/done/error, agent, model, input, progress[], checkpoint?, resultText, proposalIds[], error?, pausedReason?, resumedFrom?, resumedBy?, usage?, createdBy, createdAt, startedAt?, finishedAt?, updatedAt}` (`createdBy` = Supabase user id; ADR 0010) |
-| `proposals` | `proposalId` (UUID) | `{id, agent, agentName, model, title, summary, source, files:[{path, before, after, baseSha}], baseCommitSha, status: pending/approving/committed/rejected/stale/failed, attempt?, candidateCommitSha?, commitSha?, commitUrl?, error?, createdBy, createdAt, updatedAt, decidedAt?, decidedBy?}` (`decidedBy` = Supabase user id; never written into commit messages) |
-| `counters` | `tokens:{yyyy-mm-dd}`, `approvals:{yyyy-mm-dd}` (all UTC), plus the running-job slots (at most 2) | numbers, for spend and the daily approval cap (`MAX_APPROVALS_PER_DAY`, ADR 0003). Update with `onlyIfNew` / `onlyIfMatch` so concurrent requests cannot overshoot. |
+| `proposals` | `proposalId` (UUID) | `{id, agent, agentName, model, title, summary, source, files:[{path, before, after, baseSha}], baseCommitSha, status: pending/approving/committed/rejected/stale/failed, attempt?, approvingSince?, candidateCommitSha?, commitSha?, commitUrl?, rejectReason?, error?, guardrailErrors?, staleFiles?, createdBy, createdAt, updatedAt, decidedAt?, decidedBy?}` (`decidedBy` = Supabase user id; never written into commit messages) |
+| `counters` | `tokens:{yyyy-mm-dd}`, `approvals:{yyyy-mm-dd}` (all UTC); `job-slots` | numbers, for spend and the daily approval cap (`MAX_APPROVALS_PER_DAY`, ADR 0003); `job-slots` = `{ids: {jobId: startedAtMs}}`, at most 2 running jobs, entries expire after 16 min. Update with `onlyIfNew` / `onlyIfMatch` so concurrent requests cannot overshoot. |
 
 `meal-cache` was planned and is **not built**: CDN caching (`Cache-Control: public, max-age=300`) is enough so far. Adding it later needs no ADR beyond a row here, because it holds only public recipe data.
 
