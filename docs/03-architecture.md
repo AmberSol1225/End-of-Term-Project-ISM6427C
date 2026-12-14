@@ -54,8 +54,8 @@
                           resetPassword, authFetch() that adds the Bearer token and retries once after a refresh
   vendor/supabase.js      supabase-js UMD bundle copied at build time (git-ignored, hard-denied to the console; ADR 0010)
 /netlify/functions      one .mts file per function (modern Request/Response signature)
-/netlify/lib            shared helpers: auth.ts (Supabase token + role check), roles.ts (CONSOLE_ROLES),
-                        supabase.ts (client factories, publishable key only), rateLimit.ts, mealdb.ts,
+/netlify/lib            shared helpers: auth.ts (jose token verify + profile fetch + role check), roles.ts (CONSOLE_ROLES,
+                        KNOWN_ROLES), rateLimit.ts, mealdb.ts,
                         scoring.ts, pathPolicy.ts
 /data/restaurants.json  curated restaurant → dishes → idMeal mapping (see doc 1)
 /.claude/agents/*.md    the agent team (read by the Agent Console)
@@ -221,8 +221,9 @@ Every **user** and **console** response sets `Cache-Control: no-store`.
 | Status | `code` | When | User-facing `error` (Wren to finalise) |
 |---|---|---|---|
 | 401 | `auth_required` | no `Authorization` header, or it is not `Bearer <token>` | "Please sign in." |
-| 401 | `auth_invalid` | the token fails `getClaims` (bad signature, expired, wrong `iss`/`aud`) | "Your session has ended. Please sign in again." |
+| 401 | `auth_invalid` | the token fails `jwtVerify` (bad signature, algorithm not ES256/RS256, expired, wrong `iss`/`aud`) | "Your session has ended. Please sign in again." |
 | 403 | `no_profile` | the token is valid but there is no `profiles` row | "Your account isn't set up yet. Ask the project lead." |
+| 403 | `profile_mismatch` | the returned row's `id` is not the token's `sub` (RLS misconfigured) | same as `forbidden_role` |
 | 403 | `forbidden_role` | the role is not in `CONSOLE_ROLES` | "You don't have access to the Agent Console." |
 | 503 | `auth_unavailable` | Supabase errored or timed out (5 s) | "Sign-in service is unavailable. Try again in a minute." |
 
@@ -259,9 +260,9 @@ The callback and reset pages accept **no `next`/return-URL parameter**, so they 
 ```
 Authorization: Bearer <jwt>
   └─ shape check ─────────────── fail → 401 auth_required
-  └─ auth.getClaims(jwt) ──────── JWKS, local verify (asymmetric keys); iss, aud, sub checked; fail → 401 auth_invalid
-  └─ profiles?select=id,role&id=eq.<sub>   publishable key + the user's Bearer token → RLS returns only the caller's row
-        no row → 403 no_profile;  error/timeout → 503 auth_unavailable (fail closed)
+  └─ jose jwtVerify(jwt, JWKS) ── ES256/RS256 only; iss, aud, exp, sub checked; JWKS cached ≤ 10 min; fail → 401 auth_invalid
+  └─ fetch /rest/v1/profiles?select=id,role&id=eq.<sub>   apikey: publishable key + the user's Bearer token → RLS returns only the caller's row
+        no row → 403 no_profile;  id ≠ sub → 403 profile_mismatch;  error/timeout (5 s) → 503 auth_unavailable (fail closed)
   └─ role ∈ allowed? ─────────── no → 403 forbidden_role
   └─ { userId, email, role }
 ```
@@ -299,5 +300,5 @@ Supabase (supabase.com is blocked by this session's proxy). These pages were rea
 - *Auth rate limits* and *Custom SMTP* (built-in sender: team-only, 2 emails/hour): `guides/auth/rate-limits.mdx`, `_partials/auth_rate_limits.mdx`, `guides/auth/auth-smtp.mdx`. The numbers come from `packages/shared-data/config.ts`, which also gives "Inactivity period after which projects may be paused: 1 week" for the Free tier.
 - *Row Level Security* (`user_metadata` is user-editable, so never use it for authorisation): `guides/database/postgres/row-level-security.mdx`
 - *Social provider setup* (callback `https://<project-ref>.supabase.co/auth/v1/callback`): `_partials/social_provider_setup.mdx`. **Unverified:** the Google-specific guide (`guides/auth/social-login/auth-google`) was not found at the expected path in the source tree, so the Google Cloud console steps are not checked.
-- supabase-js 2.120.0 and auth-js 2.120.0 npm tarballs, inspected 2026-12-14: MIT licence, `dist/umd/supabase.js` (single file, global `supabase`, no `eval`), `getClaims(jwt?)`, default `flowType: 'implicit'`.
+- supabase-js 2.120.0 and auth-js 2.120.0 npm tarballs, inspected 2026-12-14: MIT licence, `dist/umd/supabase.js` (single file, global `supabase`, no `eval`), `getClaims(jwt?)` falls back to the Auth server without asymmetric keys, default `flowType: 'implicit'`. `jose` 6.3.1 on npm: MIT, no dependencies.
 

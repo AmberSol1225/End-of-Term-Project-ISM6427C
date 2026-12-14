@@ -73,3 +73,25 @@ The design is sound: only `{jobId}` crosses the wire, the job lives in Blobs, th
 2. **Claude spend:** set the workspace spend limit and the value of `CLAUDE_DAILY_TOKEN_BUDGET`.
 3. **Skill fixes** (Claude Code session, meta-agent with human review): `console-auth` scrypt settings and format (§4), `console-auth` `Sec-Fetch-Site` (§4), `long-running-agent-jobs` "bad HMAC → 401" (§3), `secrets-and-least-privilege` CI grep wording (§4), `github-commit-pipeline` step order and cap reservation (§1).
 4. Re-run this review with the real security-expert agent before accepting ADR 0006 or 0007.
+
+## Addendum, 2026-12-14 (later the same day): Supabase Auth replaces the password gate
+
+> Lane: security-expert (Vera), run as the real agent. Input: ADR 0009 (D5), ADR 0010 (proposed), `knowledge/supabase-auth-engineer/examples/lib/*`. Full design: `docs/security-supabase-auth.md`. Pre-deploy conditions P1–P8: `docs/04-agent-console-and-security.md` §4.7.
+> Note: the brief for this addendum referred to an earlier High finding on same-origin JS, to conditions "P1–P7", and to findings on fork builds and docs injection. None of these is recorded in this file or anywhere else in the repository (checked on every branch). They are recorded here for the first time, and the condition list is now P1–P8.
+
+**Now moot (removed with the password gate):** the weak scrypt setting and hash-format mismatch in the `console-auth` skill (§4, Medium); the `__Host-console` cookie review; session-id hashing in Blobs; the login-lockout IP-hashing and global-counter items (§4, Low). The `console-auth` skill must be rewritten for Supabase (meta-agent), not patched. Still valid: the CI grep wording (§4), the `Sec-Fetch-Site`/`Origin` check (now defence in depth for Bearer requests), §1, §2 and §3.
+
+**Still open, re-rated:**
+
+| Finding | Severity | Status after Supabase |
+|---|---|---|
+| **Agent-written same-origin JS.** `public/**` is on the Console allow-list and is served from the same origin as the console and the sign-in pages. An approved script can drive the console as the logged-in human. With Supabase it can also read the session from web storage and send the access token and the never-expiring refresh token off-site by navigation, which CSP cannot block. That gives persistent access to the account that approves production commits (D2). | **High** (worse than before: theft, not just misuse) | Open. P1: hard-deny the auth/console pages, `public/vendor/**` and `public/sw.js` (a malicious service worker sees every `Authorization` header and outlives a rollback), **and** move the console to its own origin, or obtain the lead's written risk acceptance. Interim: `sessionStorage`, `aal2`, CSP `form-action 'self'`, exact `connect-src`. |
+| **Fork / deploy-preview builds.** On the Free plan every env var is in every build (D3). If Netlify builds fork pull requests with sensitive variables, a fork can read `ANTHROPIC_API_KEY`, `GITHUB_TOKEN` and `INTERNAL_SECRET`. Preview hosts also serve unreviewed code, so they must never be Supabase redirect URLs. | High if previews get secrets | Open, P8. The Netlify setting for fork previews is **unverified**; the lead should check it in the UI. ADR 0007 option B still required. |
+| **Docs injection.** `docs/**` is allow-listed, and the agents treat `docs/` as trusted research (CLAUDE.md). An approved doc edit can plant standing instructions for future agent runs, or quietly weaken this file, `docs/04` or `docs/security-supabase-auth.md` (for example, "add `**` to the redirect list"). | Medium | Open. Proposal: hard-deny `docs/adr/**`, `docs/04-*`, `docs/security-*` and `docs/README.md`, or narrow the docs allow-list. Changes a CLAUDE.md rule, so it needs the lead. |
+
+**New findings from this change:**
+1. **Medium:** `requireRole` must call no Supabase Auth endpoint per request. `/auth/v1/user` shares the per-IP sign-in bucket, and all functions share Netlify's egress IPs, so an outage or a busy minute would lock out the admin. Revocation goes through the RLS session check instead (SQL step 6).
+2. **Medium:** Supabase's documented Netlify preview redirect pattern `https://**--my_org.netlify.app/**` also matches attacker hosts (`**` crosses `.` and `/`). Use exact entries only.
+3. **Medium:** Promoting the first super_admin "by email" can promote an attacker who pre-registered that address unconfirmed. Promote by id and require `email_confirmed_at`.
+4. **Low:** ADR 0010's `requireRole` (and Ivo's example) maps a JWKS fetch failure to 401. It should be 503. Fail-closed either way.
+5. **Review of ADR 0010: acceptable** with these changes: add the claim checks `role = authenticated` and `is_anonymous ≠ true` (as Ivo's `claims.mjs` already does); pin the algorithms to ES256/RS256; add the optional `aal2` check; make storage `sessionStorage` with `flowType: "pkce"`; and map JWKS errors to 503.
