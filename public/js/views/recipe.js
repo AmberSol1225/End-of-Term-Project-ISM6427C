@@ -162,15 +162,17 @@ export function recipeView(ctx) {
       h("div", { class: "cluster" },
         embed ? h("button", { type: "button", class: "btn btn-secondary", on: { click: (e) => {
           const b = e.currentTarget;
-          videoBox.replaceChildren(h("iframe", { src: embed, title: `Video: ${meal.name}`, width: 560, height: 315, loading: "lazy", allowfullscreen: true, referrerpolicy: "strict-origin-when-cross-origin", allow: "encrypted-media; picture-in-picture" }));
+          const frame = h("iframe", { src: embed, title: `Video: ${meal.name}`, width: 560, height: 315, loading: "lazy", allowfullscreen: true, referrerpolicy: "strict-origin-when-cross-origin", allow: "encrypted-media; picture-in-picture" });
+          videoBox.replaceChildren(frame);
           b.hidden = true;
+          frame.focus();
         } } }, icon("play"), "Play video here") : null,
         externalLink(watch, "Watch on YouTube", "btn btn-secondary"),
       ),
       videoBox) : null;
 
     const steps = meal.steps && meal.steps.length
-      ? h("ol", { class: "recipe-steps" }, meal.steps.map((s) => h("li", {}, h("span", { text: s }))))
+      ? h("ol", { class: "recipe-steps", role: "list" }, meal.steps.map((s) => h("li", {}, h("span", { text: s }))))
       : h("p", { class: "meta", text: "This recipe doesn't list separate steps. Open the original recipe or TheMealDB for the full text." });
 
     const saveBtn = () => saveButton(() => meal, { cls: "btn btn-primary" });
@@ -188,7 +190,7 @@ export function recipeView(ctx) {
       h("section", { class: "stack-sm", "aria-labelledby": "ingredients-h" },
         h("h2", { class: "section-title", id: "ingredients-h", text: `Ingredients (${ingredients.length})` }),
         h("p", { class: "caption", text: "Measures are shown as TheMealDB wrote them. Checks stay on this phone." }),
-        h("ul", { class: "ingredients" }, ingredients)),
+        h("ul", { class: "ingredients", role: "list" }, ingredients)),
       h("section", { class: "stack-sm", "aria-labelledby": "steps-h" }, h("h2", { class: "section-title", id: "steps-h", text: "Steps" }), steps),
       video,
       meal.source ? h("p", {}, externalLink(meal.source, "Original recipe")) : null,

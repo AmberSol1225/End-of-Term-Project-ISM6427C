@@ -47,7 +47,8 @@ h1, h2, h3, .card-title, .list-item-title, .hero-title { overflow-wrap: anywhere
 .hero .hero-actions { margin-top: var(--space-2); }
 .hero .hero-actions .btn, .hero .chip { position: relative; z-index: 3; }
 .hero .hero-save { background: #fff; color: #0a5f5a; border-color: #fff; }
-.hero .card-link { position: static; }
+/* The whole hero is the link: the card-link ::after must anchor to .hero, so the link itself is static and the sibling buttons stay above it. */
+.hero .hero-actions .btn.card-link { position: static; }
 .days-scroller { overflow: hidden; border-radius: var(--radius-card); }
 .days-scroller .scroller { margin-inline: 0; padding-inline: 0; overflow-x: auto; list-style: none; }
 .days-scroller:focus-visible { outline-offset: 2px; }
@@ -86,6 +87,10 @@ h1, h2, h3, .card-title, .list-item-title, .hero-title { overflow-wrap: anywhere
   bottom: calc(var(--tabbar-h) + var(--space-4) + env(safe-area-inset-bottom));
 }
 @media (min-width: 900px) { .recipe-bar { bottom: var(--space-4); } }
+/* SC 2.4.11: a focused control must not hide behind the sticky bar (up to 7.5rem tall) */
+html:has(.recipe-bar) { scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--space-4) + 7.5rem + var(--space-4)); }
+@media (min-width: 900px) { html:has(.recipe-bar) { scroll-padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-4) + 7.5rem + var(--space-4)); } }
+.recipe-bar .btn { padding-inline: var(--space-3); }
 .video-box iframe { width: 100%; max-width: 560px; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: var(--radius-control); }
 .inspired { font-size: var(--type-callout); }
 .jump .chip { text-decoration: none; }

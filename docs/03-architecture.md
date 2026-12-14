@@ -257,13 +257,13 @@ Every **user** and **console** response sets `Cache-Control: no-store`. Every fu
 | 503 | `auth_unavailable` | `SUPABASE_URL` or `SUPABASE_PUBLISHABLE_KEY` missing or malformed (checked before any fetch); JWKS unreachable; profile read errored or timed out (5 s) | "Sign-in service is unavailable. Try again in a minute." |
 | 503 | `config_missing` | `/api/config` only: either env var missing, or the key does not start `sb_publishable_` | "Sign-in isn't set up yet. Try again later." |
 
-The browser's `authFetch()` (in `js/auth.js`) adds the header from `supabase.auth.getSession()`. getSession refreshes an expired access token itself (auth-js 2.120.0 `GoTrueClient.d.ts`). On a 401 `auth_invalid`, authFetch calls `refreshSession()` once and retries. If the retry also fails, it sends the user to `/auth/login.html`. The chat client keeps using `fetch` POST with a `ReadableStream` reader, because EventSource cannot send headers.
+The browser's `authFetch()` (in `js/auth.js`) adds the header from `supabase.auth.getSession()`. getSession refreshes an expired access token itself (auth-js 2.120.0 `GoTrueClient.d.ts`). On any 401, authFetch calls `refreshSession()` once and retries. If the retry also fails, it signs this tab out (`scope: "local"`) and sends the user to `/auth/login.html`, with no return URL. Other errors (403 `mfa_required`, 503, …) go back to the caller, which shows the fixed copy for the `code`. authFetch refuses any path that does not start with `/api/`. The chat client keeps using `fetch` POST with a `ReadableStream` reader, because EventSource cannot send headers.
 
 Set response caching so the CDN absorbs traffic and TheMealDB is hit rarely, e.g. `Cache-Control: public, max-age=300` plus a longer CDN-only TTL via `Netlify-CDN-Cache-Control` (check the exact header behaviour in the Netlify caching docs). TheMealDB is CORS-friendly and keyless with key `1`, so the browser *could* call it directly. Going through our function still pays off: we normalise once, we can score server-side, the premium key never reaches the browser, and TheMealDB stays out of `connect-src`.
 
-**Rate limits for the new routes** (`config.rateLimit`, per IP): `/api/config` 60 / 60 s and `/api/me` 30 / 60 s. The console routes keep the limits in `docs/04` §4.7.
+**Rate limits** are the `config.rateLimit` values in the table above (all `aggregateBy: ["ip", "domain"]`). Whether `rateLimit` applies to background functions is unverified, so `agent-job-run` relies on its HMAC check instead (ADR 0006).
 
-**Service worker:** `/api/me` and `/auth/*.html` are never cached (`/api/me` is per-user, and the auth pages carry one-time codes in their URLs). `/api/config` is never cached either (it is `no-store`, matching the `service-worker-offline` skill and test S21), so a key rotation reaches every client at once. Requests to `*.supabase.co` are cross-origin and are not on the cache allow-list, so the deny-by-default rule in `docs/02` §2.3 leaves them alone. mobile-pwa-expert adds these rows to doc 02.
+**Service worker** (`public/sw.js`, as built): it never touches `/api/me`, `/api/config`, `/api/agents*`, `/api/jobs*`, `/api/proposals*`, `/api/agent-job-run`, `/console*`, `/js/console/*`, `/auth*` or `/vendor/*`, and leaves every cross-origin request alone except TheMealDB images (`/api/me` is per-user, and the auth pages carry one-time codes in their URLs; `/api/config` is `no-store`, so a key rotation reaches every client at once). It caches `/api/restaurants*`, `/api/meal/*`, `/api/today` and `/api/search` stale-while-revalidate, and never stores a `no-store` or `private` response. Details: `docs/02` §2.3.
 
 ## 3.6 Redeploy flow
 
@@ -273,19 +273,23 @@ Netlify continuous deployment rebuilds on every push to the production branch, s
 
 ## 3.7 Sign-in flows and the role check (ADR 0009, 0010)
 
-**Browser client** (`public/js/auth.js`, the only module that touches supabase-js): it loads `/vendor/supabase.js` (global `supabase`), fetches `/api/config` and calls `supabase.createClient(url, publishableKey, { auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })`. supabase-js defaults to `implicit`, so `pkce` must be set (auth-js 2.120.0). It also sets `storage: window.sessionStorage` and `storageKey: "sb-console"`, not supabase-js's default `localStorage`, so a refresh token does not outlive the tab (`docs/security-supabase-auth.md` R14).
+**Browser client** (`public/js/auth.js`, the only module that touches supabase-js): it injects `/vendor/supabase.js` (global `supabase`) on first use, fetches `/api/config` (and re-checks the URL and `sb_publishable_` prefix) and calls `supabase.createClient(url, publishableKey, { auth: { flowType: "pkce", storage: window.sessionStorage, storageKey: "sb-console", persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } })`. supabase-js defaults to `implicit`, so `pkce` must be set (auth-js 2.120.0). `sessionStorage` instead of supabase-js's default `localStorage` means a refresh token does not outlive the tab (`docs/security-supabase-auth.md` R14). **`detectSessionInUrl` is `false`**: supabase-js never reads tokens or codes from the address by itself. Only `/auth/callback.html` and `/auth/reset.html` handle auth parameters, explicitly, and both remove them from the address bar at once (`history.replaceState`).
 
 | Flow | Browser call | Returns to |
 |---|---|---|
-| Sign up | `auth.signUp({ email, password, options: { emailRedirectTo: origin + "/auth/callback.html" } })` | Confirmation email (custom SMTP) → `/auth/callback.html?code=…` → session |
-| Log in | `auth.signInWithPassword({ email, password })` | Session; then `/api/me` decides whether to show the console link |
-| Google | `auth.signInWithOAuth({ provider: "google", options: { redirectTo: origin + "/auth/callback.html" } })` | Google → `https://<ref>.supabase.co/auth/v1/callback` → `/auth/callback.html?code=…` |
-| Forgot password | `auth.resetPasswordForEmail(email, { redirectTo: origin + "/auth/reset.html" })`. The answer is the same whether or not the account exists (`/docs/guides/auth/passwords`) | `/auth/reset.html?code=…` → session → `auth.updateUser({ password })` |
-| Log out | `auth.signOut()` (default scope `global`: revokes refresh tokens on every device; `/docs/guides/auth/signout`) | `/` |
+| Sign up | `auth.signUp({ email, password, options: { emailRedirectTo: origin + "/auth/callback.html" } })` | Confirmation email (custom SMTP, `token_hash` template) → `/auth/callback.html?token_hash=…&type=email` → `verifyOtp` → session |
+| Log in | `auth.signInWithPassword({ email, password })` | Session; then `/api/me` decides where to go |
+| Google | `auth.signInWithOAuth({ provider: "google", options: { redirectTo: origin + "/auth/callback.html" } })` | Google → `https://<ref>.supabase.co/auth/v1/callback` → `/auth/callback.html?code=…` → `exchangeCodeForSession(code)` (same tab: the PKCE verifier is in this tab's `sessionStorage`) |
+| Forgot password | `auth.resetPasswordForEmail(email, { redirectTo: origin + "/auth/reset.html" })`. The answer is the same whether or not the account exists (`/docs/guides/auth/passwords`) | Email (`token_hash` template) → `/auth/reset.html?token_hash=…&type=recovery` → `verifyOtp` → session → `auth.updateUser({ password })` → `signOut({ scope: "others" })`. A same-tab `?code=` marked as recovery is also accepted. |
+| Invite (sign-up is invite-only, D-e) | sent from the Supabase dashboard | `/auth/reset.html?token_hash=…&type=invite` → choose a password |
+| TOTP | `mfa.enroll` / `mfa.challengeAndVerify` on `/auth/mfa.html` | the console once the session is `aal2` |
+| Log out | `auth.signOut({ scope: "local" })` ("Sign out"); `scope: "global"` for "Sign out everywhere" (`/docs/guides/auth/signout`) | `/` |
 
-The callback and reset pages accept **no `next`/return-URL parameter**, so they cannot be used as an open redirect. After the code exchange they go to `/`, or to the console if `/api/me` returns an allowed role. A PKCE link must be opened in the same browser that started the flow (`/docs/guides/auth/sessions/pkce-flow`). The callback page shows a plain "open this link on the device where you signed up" error when the exchange fails.
+**Why `token_hash` for email links:** a PKCE `?code=` can only be exchanged in the tab that holds the code verifier, and that verifier is in one tab's `sessionStorage`. A link opened from a mail app lands in a new tab and would always fail. A `token_hash` link is verified with `verifyOtp({ token_hash, type })` and works in any tab. The callback page accepts types `email` and `signup`; the reset page accepts `recovery` and `invite`; anything else fails closed. This needs the Supabase email templates changed by the lead (`06-build-plan.md` P1 step 7a).
 
-**Server check** (`netlify/lib/auth.ts`, `requireRole(req, allowed)`; steps in ADR 0010):
+The callback, reset and MFA pages accept **no `next`/return-URL parameter**, so they cannot be used as an open redirect, and no URL is ever stored for later. After sign-in the browser asks `/api/me` and goes to one of three fixed places: `/` for a `user` or `admin`, `/auth/mfa.html` for a `super_admin` at `aal1`, or `/console` for a `super_admin` at `aal2` (`destinationFor` in `js/auth.js`; it grants nothing, the server re-checks every request). A failed exchange shows a fixed message, never the Supabase error text.
+
+**Server check** (`netlify/lib/auth.ts`: `requireUser(req)` for `/api/me`, `requireRole(req)` inside `consoleGate(req)` for console routes; steps in ADR 0010):
 
 ```
 Authorization: Bearer <jwt>
@@ -295,9 +299,11 @@ Authorization: Bearer <jwt>
         fail → 401 auth_invalid;  JWKS unreachable → 503 auth_unavailable
   └─ fetch /rest/v1/profiles?select=id,role&id=eq.<sub>   apikey: publishable key + the user's Bearer token → RLS returns only the caller's row
         no row → 403 no_profile;  id ≠ sub → 403 profile_mismatch;  error/timeout (5 s) → 503 auth_unavailable (fail closed)
-  └─ role ∈ allowed? ─────────── no → 403 forbidden_role
-  └─ console role: aal = aal2? ── no → 403 mfa_required
-  └─ { userId, email, role }
+  └─ role ∈ KNOWN_ROLES? ──────── no → 403 forbidden_role                 (requireUser stops here: /api/me)
+  └─ role ∈ CONSOLE_ROLES? ────── no → 403 forbidden_role                 (requireRole only)
+  └─ aal = aal2? ─────────────── no (or no claim) → 403 mfa_required     (requireRole only)
+  └─ { id, email, role, aal }
+  └─ consoleGate: Origin / Sec-Fetch-Site same-origin on non-GET ── no → 403 bad_origin
 ```
 
 **`public.profiles` contract** (the SQL and RLS policies belong to security-expert in `docs/security-supabase-auth.md`). Functions read only `id uuid` (= `auth.users.id`) and `role text`. Allowed values are `user` (default), `admin` and `super_admin`. A database check constraint is the source of truth for valid values, and `CONSOLE_ROLES` must be a subset of it. RLS lets a user `select` only their own row, and no user can change `role`. The browser never queries `profiles`; it uses `/api/me`. Roles are changed only by the lead in the Supabase SQL editor.

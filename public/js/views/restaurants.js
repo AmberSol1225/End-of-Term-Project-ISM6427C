@@ -6,7 +6,7 @@ import { restaurantRow } from "./home.js";
 
 export const restaurantMatches = (r, q) => fold([r.name, r.cuisine, r.city, r.neighborhood, r.county].filter(Boolean).join(" ")).includes(fold(q));
 const KM_TO_MI = 0.621371;
-const miles = (km) => `${(km * KM_TO_MI).toFixed(1)} mi`;
+const miles = (km) => `About ${Math.max(1, Math.round(km * KM_TO_MI))} mi`;
 
 /** Group by county when the API sends one, otherwise one flat list. Keeps the API's order. */
 function groups(list) {
@@ -43,9 +43,16 @@ export function restaurantsView(ctx) {
       results.replaceChildren(stateBlock({ title: `No restaurants match "${q}"`, body: "Try a city or a cuisine, like Cuban or Miami.", actions: [h("button", { type: "button", class: "btn btn-primary", on: { click: () => { input.value = ""; paint(); input.focus(); } } }, "Clear search")], iconName: "search" }));
       return;
     }
+    if (nearby) {
+      results.replaceChildren(h("section", { "aria-labelledby": "near-h", class: "stack-sm" },
+        h("h2", { class: "list-heading", id: "near-h", text: "Nearest first" }),
+        h("p", { class: "caption", text: "Distances are rough. They come from an estimate of your area." }),
+        h("ul", { class: "list", role: "list" }, shown.map((r) => restaurantRow(r, typeof r.distanceKm === "number" ? miles(r.distanceKm) : "")))));
+      return;
+    }
     results.replaceChildren(...groups(shown).map(([county, items], i) => {
       const hid = `grp-${i}`;
-      const ul = h("ul", { class: "list" }, items.map((r) => restaurantRow(r, nearby && typeof r.distanceKm === "number" ? miles(r.distanceKm) : "")));
+      const ul = h("ul", { class: "list", role: "list" }, items.map((r) => restaurantRow(r, nearby && typeof r.distanceKm === "number" ? miles(r.distanceKm) : "")));
       return county
         ? h("section", { "aria-labelledby": hid, class: "stack-sm" }, h("h2", { class: "list-heading", id: hid, text: county }), ul)
         : ul;
@@ -61,14 +68,14 @@ export function restaurantsView(ctx) {
         h("p", { text: "We estimate where you are from your internet address, only to sort this list. We don't save it." }),
         h("div", { class: "cluster" },
           h("button", { type: "button", class: "btn btn-primary btn-sm", on: { click: async () => {
-            panel.hidden = true; btn.setAttribute("aria-expanded", "false");
+            panel.hidden = true; btn.setAttribute("aria-expanded", "false"); btn.focus();
             try {
               const data = await getRestaurants({ nearby: true, signal: ctx.signal });
               if (ctx.signal.aborted) return;
               if (data.sortedBy === "nearby") { all = data.restaurants; nearby = true; paint(); announce("Sorted by distance."); }
-              else announce("Location is off. The list stays in county order.");
+              else announce("We couldn't tell where you are. The list stays in county order.");
             } catch { announce("Couldn't sort by distance. The list stays as it is."); }
-          } } }, "Use my location"),
+          } } }, "Sort the list"),
           h("button", { type: "button", class: "btn btn-ghost btn-sm", on: { click: () => { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); btn.focus(); } } }, "Not now"),
         ),
       ),

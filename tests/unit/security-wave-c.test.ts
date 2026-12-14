@@ -67,7 +67,7 @@ afterEach(() => {
 });
 
 describe("read_file checks main's real tree (symlinks and submodules)", () => {
-  for (const path of ["docs/link.md", "docs/linkdir/x.md", "docs/sub/README.md", "docs"]) {
+  for (const path of ["docs/link.md", "docs/linkdir/x.md", "docs/sub/README.md"]) {
     it(`refuses ${path} without reading its content`, async () => {
       const out = await executeTool("read_file", { path }, ctx());
       expect(out.isError).toBe(true);

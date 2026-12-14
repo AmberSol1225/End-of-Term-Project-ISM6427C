@@ -82,14 +82,15 @@ describe("reasons and method", () => {
     const c = cands.find((x) => x.dish.name === "Jerk Chicken")!;
     const r = buildReasons(c, jerk);
     expect(r[0]).toBe("Signature dish #1 at Test Jerk House");
-    expect(r).toContain("Close match to the restaurant's version");
+    expect(r).toContain("Close match for this dish");
     expect(r).toContain("Jamaican cuisine");
+    expect(r[r.length - 1]).toBe("Picked by today's draw");
     expect(r.join(" ")).not.toMatch(/popular|trend|best|top[- ]rated|rating|stars/i);
   });
   it("says Similar for 0.5-0.74 and mentions video only when present", () => {
     const c = cands.find((x) => x.dish.name === "Ropa Vieja")!;
     const r = buildReasons(c, { ...jerk, youtube: null, completeness: { score: 90, label: "Very complete" } });
-    expect(r).toContain("Similar to the restaurant's version");
+    expect(r).toContain("A similar dish, so read the ingredients first");
     expect(r).toContain("Complete recipe");
     expect(r).not.toContain("Complete recipe with video");
   });

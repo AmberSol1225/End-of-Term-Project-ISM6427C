@@ -10,7 +10,7 @@ export const PICK_METHOD =
   "Dish of the day is a fixed daily rotation over our curated signature dishes, not a popularity or trend ranking " +
   "(TheMealDB has no popularity data). Each day is drawn with a seed made from the date, so it is the same all day " +
   "and different on other days. Dishes with a better signature rank (#1 is most likely) and a closer recipe match are " +
-  "drawn more often. Dishes without a home recipe are never picked, and the same dish is not picked two days in a row. " +
+  "drawn more often. Dishes without a home recipe are never picked, and the same dish isn't picked two days in a row. " +
   "Recipe completeness is shown with each pick but is not part of the draw.";
 
 export type Candidate = { restaurant: Restaurant; dish: Dish & { idMeal: string; match: number } };
@@ -128,13 +128,14 @@ export function todayInNewYork(now: Date = new Date()): string {
 export function buildReasons(c: Candidate, meal: NormalisedMeal): string[] {
   const reasons = [`Signature dish #${c.dish.rank} at ${c.restaurant.name}`];
   const label = matchLabel(c.dish.match);
-  if (label === "Close match") reasons.push("Close match to the restaurant's version");
-  else if (label === "Similar dish") reasons.push("Similar to the restaurant's version");
+  if (label === "Close match") reasons.push("Close match for this dish");
+  else if (label === "Similar dish") reasons.push("A similar dish, so read the ingredients first");
   if (meal.completeness.score >= COMPLETENESS_THRESHOLDS.high) {
     reasons.push(meal.youtube ? "Complete recipe with video" : "Complete recipe");
   } else if (meal.youtube) {
     reasons.push("Includes a video");
   }
   if (c.restaurant.cuisine) reasons.push(`${c.restaurant.cuisine} cuisine`);
+  reasons.push("Picked by today's draw");
   return reasons;
 }

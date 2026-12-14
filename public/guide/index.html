@@ -98,7 +98,7 @@
       <li>Tap <strong>Publish</strong>. You'll see the commit number and a link to it.</li>
       <li>Netlify rebuilds the site. When it's ready, people who have the app open see "New version available".</li>
     </ol>
-    <p>There is a daily limit on approvals (10 by default) because each one triggers a build.</p><p class="done"><strong>Done when:</strong> you see the commit link and, a minute or two later, the change is live.</p></section><section aria-labelledby="step-7"><h2 id="step-7">7. Roll back</h2><p>If a published change breaks the site:</p><ol>
+    <p>There is a daily limit on approvals (10 by default) because each one triggers a build.</p><p class="done"><strong>Done when:</strong> you see the commit link and, when Netlify finishes building, the change is live.</p></section><section aria-labelledby="step-7"><h2 id="step-7">7. Roll back</h2><p>If a published change breaks the site:</p><ol>
       <li>In Netlify open your site's <strong>Deploys</strong> list and choose an earlier deploy that worked. Use its option to publish that deploy again <small class="note">the button's exact name was not checked; look for "Publish deploy"</small>. The old version is live in seconds.</li>
       <li><strong>That doesn't undo the commit.</strong> The bad commit is still on <code>main</code>, and the next build will fail or bring it back. In GitHub, revert the commit (a "Revert" on the commit page) so <code>main</code> is good again.</li>
       <li>If a build fails, Netlify normally keeps the last good deploy live. <small class="note">expected behaviour, not yet confirmed</small></li>

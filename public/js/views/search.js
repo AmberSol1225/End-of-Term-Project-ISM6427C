@@ -20,7 +20,7 @@ export function searchView(ctx) {
   ctx.root.append(h("h1", { class: "page-title", tabindex: "-1", text: "Search" }));
   ctx.setHeading("Search");
   const input = h("input", { class: "input", id: "sq", type: "search", name: "q", autocomplete: "off", enterkeyhint: "search", maxlength: "64", value: ctx.query.get("q") || "" });
-  const form = h("form", { class: "field", role: "search", on: { submit: (e) => { e.preventDefault(); typing.cancel(); run(true); } } },
+  const form = h("form", { class: "field", role: "search", "aria-label": "Search page", on: { submit: (e) => { e.preventDefault(); typing.cancel(); run(true); } } },
     h("label", { class: "field-label", for: "sq", text: "Search for a dish or a restaurant" }), input);
   const restHost = h("section", { class: "stack-sm", "aria-labelledby": "sr-h" }, h("h2", { class: "list-heading", id: "sr-h", text: "Restaurants" }), h("div", { class: "sr-body" }));
   const recHost = h("section", { class: "stack-sm", "aria-labelledby": "sm-h" }, h("h2", { class: "list-heading", id: "sm-h", text: "Recipes from TheMealDB" }), h("div", { class: "sm-body" }));
@@ -60,7 +60,7 @@ export function searchView(ctx) {
       if (ctx.signal.aborted) return;
       const found = list.filter((r) => restaurantMatches(r, q));
       counts.r = found.length;
-      restBody.replaceChildren(found.length ? h("ul", { class: "list" }, found.map((r) => restaurantRow(r))) : h("p", { class: "meta", text: "No restaurants match." }));
+      restBody.replaceChildren(found.length ? h("ul", { class: "list", role: "list" }, found.map((r) => restaurantRow(r))) : h("p", { class: "meta", text: "No restaurants match." }));
     } catch (err) {
       if (ctx.signal.aborted) return;
       counts.r = 0;

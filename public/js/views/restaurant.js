@@ -69,7 +69,7 @@ export function restaurantView(ctx) {
       const content = dishes.length
         ? h("section", { class: "stack", "aria-labelledby": "dishes-h" },
             h("h2", { class: "section-title", id: "dishes-h", text: "Signature dishes" }),
-            h("ol", { class: "grid dish-grid" }, dishes.map((d) => dishCard(d, r.slug))))
+            h("ol", { class: "grid dish-grid", role: "list" }, dishes.map((d) => dishCard(d, r.slug))))
         : stateBlock({ title: "No dishes yet", body: "We're still adding this restaurant's signature dishes.", actions: [linkButton("/restaurants", "Back to restaurants", "btn-primary")], iconName: "utensils" });
       host.replaceChildren(head, content,
         h("p", { class: "caption" }, h("a", { class: "link", href: "/how-it-works#labels", text: "How we choose signature dishes" }), ". ", data.disclaimer || "Not affiliated with the restaurants listed."),

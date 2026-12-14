@@ -37,10 +37,10 @@ export function toast({ message, actions = [], sticky = false }) {
 }
 
 /** Title + sentence + actions. Used for empty, error and offline states. */
-export function stateBlock({ title, body, actions = [], iconName = "alert", live = false }) {
+export function stateBlock({ title, body, actions = [], iconName = "alert", live = false, level = 2 }) {
   const el = h("div", { class: "empty-state", role: live ? "alert" : null },
     icon(iconName),
-    h("h2", { class: "empty-state-title", text: title }),
+    h(`h${level}`, { class: "empty-state-title", text: title }),
     body ? h("p", { text: body }) : null,
     actions.length ? h("div", { class: "cluster state-actions" }, actions) : null,
   );

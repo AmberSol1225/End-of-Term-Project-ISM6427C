@@ -22,7 +22,7 @@ function heroCard(pick, date) {
       h("div", { class: "hero-media" }, mealImage(pick.meal.image, { alt: pick.meal.name, width: 350, height: 350, eager: true })),
       h("div", { class: "hero-body" },
         h("p", { class: "hero-eyebrow" }, "Today's pick · ", h("time", { datetime: date, "aria-label": formatDay(date, true), text: formatDay(date) })),
-        nameEl("h2", "hero-title", pick.dish.name, pick.dish.nameLang),
+        nameEl("h3", "hero-title", pick.dish.name, pick.dish.nameLang),
         h("p", { class: "hero-sub", text: `Home-cook version inspired by the dish at ${pick.restaurant.name}` }),
         h("p", { class: "hero-sub", text: `Recipe: ${pick.meal.name}` }),
         h("div", { class: "cluster" },
@@ -40,7 +40,7 @@ function heroCard(pick, date) {
       h("div", { class: "disclosure-body" }, h("ul", { class: "plain-list" }, reasons)),
     ),
     h("p", { class: "caption" },
-      "We pick one signature dish a day from those with a home recipe, using a fixed daily draw. It isn't based on popularity, because TheMealDB doesn't have any. ",
+      "We pick one signature dish a day from those with a home recipe. Dishes our team ranks higher and closer matches come up more often. It isn't based on popularity, because TheMealDB doesn't have any. ",
       h("a", { class: "link", href: "/how-it-works#picks", text: "How picks work" }), ".",
     ),
   );
@@ -61,7 +61,7 @@ function dayCard(item) {
 
 function daysSection(items) {
   const list = h("ul", { class: "scroller days-list" }, items.map(dayCard));
-  const scroller = h("div", { class: "days-scroller", role: "region", "aria-label": "Next few days", tabindex: "0" }, list);
+  const scroller = h("div", { class: "days-scroller", role: "region", "aria-label": "Next few days, scrolling list", tabindex: "0" }, list);
   const step = (dir) => scroller.scrollBy({ left: dir * Math.max(240, scroller.clientWidth * 0.8), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const bulk = h("button", { type: "button", class: "btn btn-secondary", on: { click: async () => {
     bulk.disabled = true;
@@ -83,8 +83,8 @@ function daysSection(items) {
   );
 }
 
-export function restaurantRow(r) {
-  const meta = [r.cuisine, r.city].filter(Boolean).join(" · ");
+export function restaurantRow(r, distance = "") {
+  const meta = [r.cuisine, r.city, distance].filter(Boolean).join(" · ");
   return h("li", {}, h("a", { class: "list-item", href: `/restaurants/${encodeURIComponent(r.slug)}` },
     h("span", { class: "list-item-body" }, h("span", { class: "list-item-title", text: r.name }), h("span", { class: "list-item-meta", text: meta })),
     icon("chevronRight").cloneNode(true) && (() => { const i = icon("chevronRight"); i.classList.add("list-item-chevron"); return i; })(),
@@ -115,7 +115,7 @@ export function homeView(ctx) {
       stop();
       if (ctx.signal.aborted) return;
       if (!data.pick) {
-        body.replaceChildren(stateBlock({ title: "No pick today", body: "We're still matching dishes to recipes. Browse the restaurants instead.", actions: [linkButton("/restaurants", "See restaurants", "btn-primary")], iconName: "utensils" }));
+        body.replaceChildren(stateBlock({ title: "No pick today", body: "We're still matching dishes to recipes. Browse the restaurants instead.", actions: [linkButton("/restaurants", "See restaurants", "btn-primary")], iconName: "utensils", level: 3 }));
         return;
       }
       body.replaceChildren(heroCard(data.pick, data.date));
@@ -127,7 +127,7 @@ export function homeView(ctx) {
       body.replaceChildren(stateBlock({
         title: "Couldn't load today's pick",
         body: offlineNote(err) ? "You're offline. Your other sections still work." : "Your other sections still work.",
-        actions: [tryAgain(loadPick)], live: true,
+        actions: [tryAgain(loadPick)], live: true, level: 3,
       }));
     });
   };
@@ -141,17 +141,17 @@ export function homeView(ctx) {
     getRestaurants({ signal: ctx.signal }).then((data) => {
       if (ctx.signal.aborted) return;
       const list = data.restaurants || [];
-      if (!list.length) { body.replaceChildren(stateBlock({ title: "No restaurants yet", body: "Check back soon. We're adding more.", iconName: "utensils" })); return; }
+      if (!list.length) { body.replaceChildren(stateBlock({ title: "No restaurants yet", body: "Check back soon. We're adding more.", iconName: "utensils", level: 3 })); return; }
       body.replaceChildren(
-        h("ul", { class: "list" }, list.slice(0, 6).map(restaurantRow)),
+        h("ul", { class: "list", role: "list" }, list.slice(0, 6).map((r) => restaurantRow(r))),
         h("p", {}, linkButton("/restaurants", "See all restaurants", "btn-secondary")),
       );
     }).catch((err) => {
       if (ctx.signal.aborted) return;
       if (offlineNote(err)) {
-        body.replaceChildren(stateBlock({ title: "You're offline", body: "Open the app once with a connection to see restaurants. Saved recipes still work.", actions: [linkButton("/saved", "Open Saved", "btn-primary")], iconName: "wifiOff" }));
+        body.replaceChildren(stateBlock({ title: "You're offline", body: "Open the app once with a connection to see restaurants. Saved recipes still work.", actions: [linkButton("/saved", "Open Saved", "btn-primary")], iconName: "wifiOff", level: 3 }));
       } else {
-        body.replaceChildren(stateBlock({ title: "Couldn't load restaurants", body: "Check your connection and try again.", actions: [tryAgain(loadRest)], live: true }));
+        body.replaceChildren(stateBlock({ title: "Couldn't load restaurants", body: "Check your connection and try again.", actions: [tryAgain(loadRest)], live: true, level: 3 }));
       }
     });
   };
