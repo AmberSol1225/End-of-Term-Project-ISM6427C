@@ -13,7 +13,7 @@ export function announce(message) {
 }
 
 /**
- * Toast above the tab bar. Stays until dismissed when it has actions or sticky=true; otherwise 8 s.
+ * Toast above the tab bar. Sticky toasts stay until dismissed; others close after 8 s (12 s with actions) and have a Dismiss button.
  * Never steals focus. Returns { close }.
  */
 export function toast({ message, actions = [], sticky = false }) {
@@ -24,11 +24,11 @@ export function toast({ message, actions = [], sticky = false }) {
   for (const a of actions) {
     el.append(h("button", { type: "button", class: "btn btn-ghost btn-sm", on: { click: () => { close(); a.onClick && a.onClick(); } } }, a.label));
   }
-  if (!actions.length) el.append(h("button", { type: "button", class: "btn btn-ghost btn-icon btn-sm", "aria-label": "Dismiss", on: { click: close } }, icon("x")));
+  if (!actions.length || !sticky) el.append(h("button", { type: "button", class: "btn btn-ghost btn-icon btn-sm", "aria-label": "Dismiss", on: { click: close } }, icon("x")));
   region.append(el);
   let timer = 0;
-  if (!sticky && !actions.length) {
-    timer = setTimeout(close, 8000);
+  if (!sticky) {
+    timer = setTimeout(close, actions.length ? 12000 : 8000);
     const pause = () => clearTimeout(timer);
     el.addEventListener("pointerenter", pause);
     el.addEventListener("focusin", pause);

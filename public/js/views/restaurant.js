@@ -44,7 +44,8 @@ export function restaurantView(ctx) {
   ctx.root.append(h("h1", { class: "page-title", tabindex: "-1", text: "Restaurant" }));
   ctx.setHeading("Restaurant");
   const host = h("div", { class: "stack-lg" });
-  ctx.root.append(backLink("/restaurants", "Restaurants"), host);
+  ctx.root.prepend(backLink("/restaurants", "Restaurants"));
+  ctx.root.append(host);
 
   const load = () => {
     host.replaceChildren(skeletonCards(3));

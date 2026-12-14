@@ -212,35 +212,39 @@ Stores (as built: `STORES` in `netlify/lib/blobs.ts`; the record types there are
 
 ## 3.5 API contract (our functions)
 
-Every route is JSON over `/api/*` (chat streams SSE). Errors are `{error: "plain message", code}` with the right HTTP status. A contract change needs an ADR and updated tests. Function files follow ADR 0008.
+Every route is JSON over `/api/*` (chat streams SSE). Errors are `{error: "plain message", code}` with the right HTTP status. A contract change needs an ADR and updated tests. Function files follow ADR 0008. This table is the route map (path, method, auth, file, rate limit). The full response shapes are in **[`api-contracts.md`](api-contracts.md)**, checked against the code in the Wave C review (2026-12-14).
 
 **Auth column key (ADR 0009, 0010):**
 - **—** means anonymous. The route never reads `Authorization` and never calls Supabase.
-- **user** means `Authorization: Bearer <Supabase access token>` with a valid token and a `profiles` row, any role.
-- **console** means the same, and the role must also be in `CONSOLE_ROLES` (`["super_admin", "admin"]`, defined once in `netlify/lib/roles.ts`).
+- **user** means `Authorization: Bearer <Supabase access token>` with a valid token and a `profiles` row with a known role (`requireUser`).
+- **console** means the same, the role must also be in `CONSOLE_ROLES` (`["super_admin"]`, defined once in `netlify/lib/roles.ts`; ADR 0009 as amended), and the token must be `aal2` (`consoleGate` = `requireRole` + Origin check). Non-GET console routes also need a same-origin request and `Content-Type: application/json`.
 
-Every **user** and **console** response sets `Cache-Control: no-store`.
+Every **user** and **console** response sets `Cache-Control: no-store`. Every function sets its own `Content-Type`, `X-Content-Type-Options: nosniff` and `Referrer-Policy` (`netlify/lib/http.ts`), because `netlify.toml` headers do not apply to function responses.
 
-| Route | Method | Auth | Function file | Does |
-|---|---|---|---|---|
-| `/api/restaurants` | GET | — | `restaurants.mts` | curated list (+ optional geo sort using `context.geo`) |
-| `/api/restaurants/:slug` | GET | — | `restaurants.mts` | restaurant + dishes, each with `idMeal`, match label |
-| `/api/meal/:id` | GET | — | `meal.mts` | calls `lookup.php?i=`, returns a **normalised** recipe `{id, name, area, category, image, youtube, source, ingredients:[{name, measure}], steps:[...], completeness, attribution}` |
-| `/api/search?q=` | GET | — | `search.mts` | `search.php?s=`, summaries only `{meals:[{id,name,image}]}` |
-| `/api/config` | GET | — | `config.mts` | `{supabaseUrl, publishableKey}` from env; `Cache-Control: no-store`; 503 `config_missing` if either env var is unset or the key does not start `sb_publishable_` (ADR 0010) |
-| `/api/me` | GET | user | `me.mts` | `{id, email, role}`. `id` and `email` come from the verified token claims, `role` from `profiles` (ADR 0010) |
-| `/api/agents` | GET | console | `agents.mts` | agent list from `agents.json` |
-| `/api/agents/:slug/chat` | POST | console | `agent-chat.mts` | SSE stream |
-| `/api/agents/:slug/jobs` | POST | console | `agent-jobs.mts` | `{jobId}`; stores the job with `createdBy`, then triggers `agent-job-run` |
-| `/api/agent-job-run` | POST | **internal HMAC** (`INTERNAL_SECRET`), not a user token; never called by the browser | `agent-job-run.mts` (`background: true`) | always an empty `202` from Netlify; body `{jobId}` only; ADR 0006 |
-| `/api/jobs/:id` | GET | console | `job-status.mts` | job state (strong read) |
-| `/api/proposals/:id` | GET | console | `proposal.mts` | proposal + diff inputs |
-| `/api/proposals/:id/approve` | POST | console | `proposal-approve.mts` | `{status, commitSha?, commitUrl?}`; records `decidedBy` |
-| `/api/proposals/:id/reject` | POST | console | `proposal-reject.mts` | `{status}`; records `decidedBy` |
+| Route | Method | Auth | Function file | Rate limit (per IP / 60 s) | Does |
+|---|---|---|---|---|---|
+| `/api/restaurants` (`?sort=nearby`) | GET | — | `restaurants.mts` | 60 | curated list; optional geo sort from `context.geo` (`private` cache when sorted) |
+| `/api/restaurants/:slug` | GET | — | `restaurants.mts` | 60 | restaurant + dishes with `idMeal`, `match {score, label}`, completeness |
+| `/api/meal/:id` | GET | — | `meal.mts` | 60 | `lookup.php?i=`, returns the **normalised** recipe with attribution |
+| `/api/search?q=` | GET | — | `search.mts` | 30 | `search.php?s=`, summaries only `{meals:[{id,name,image}], attribution}` |
+| `/api/today?days=1..7` | GET | — | `today.mts` | 30 | today's pick and the next `days` picks; seeded daily draw (ADR 0011) |
+| `/api/config` | GET | — | `config.mts` | 60 | `{supabaseUrl, publishableKey}` from env; `no-store`; 503 `config_missing` (ADR 0010) |
+| `/api/me` | GET | user | `me.mts` | 30 | `{id, email, role, aal}`. `id`, `email` and `aal` come from the verified token, `role` from `profiles` (ADR 0010) |
+| `/api/agents` | GET | console | `agents.mts` | 30 | agent list parsed at run time from the bundled `.claude/agents/*.md`, `docs/agent-brains.md` and knowledge titles (no build script, no `agents.json`) |
+| `/api/agents/:slug/chat` | POST | console | `agent-chat.mts` | 10 | SSE stream of one tool-loop turn (50 s own deadline) |
+| `/api/agents/:slug/jobs` | POST | console | `agent-jobs.mts` | 3 | 202 `{jobId, status:"queued"}`; body `{messages}` or `{resumeFrom}`; stores the job with `createdBy`, then triggers `agent-job-run` |
+| `/api/agent-job-run` | POST | **internal HMAC** (`INTERNAL_SECRET`), not a user token; never called by the browser | `agent-job-run.mts` (`background: true`) | none set | always an empty `202` from Netlify; body `{jobId}` only; ADR 0006 |
+| `/api/jobs/:id` | GET | console | `job-status.mts` | 60 | job state (strong read; never the input or checkpoint) |
+| `/api/proposals?status=` | GET | console | `proposals-list.mts` | 30 | newest 50 summaries + today's approval allowance |
+| `/api/proposals/:id` | GET | console | `proposal.mts` | 30 | proposal, per-file diff and policy verdict, `canApprove` |
+| `/api/proposals/:id/approve` | POST | console | `proposal-approve.mts` | 5 | `{status:"committed", commitSha, commitUrl, alreadyCommitted, ...}`; records `decidedBy` |
+| `/api/proposals/:id/reject` | POST | console | `proposal-reject.mts` | 10 | `{status:"rejected"}`; records `decidedBy` |
 
 **Removed (ADR 0009):** `POST /api/login` and `POST /api/logout`. Sign-in and sign-out happen in the browser through supabase-js against Supabase Auth.
 
-**Auth error codes** (from `requireRole`, ADR 0010; every console route and `/api/me` can return them, except `mfa_required`, which only the console routes return, and `config_missing`, which only `/api/config` returns):
+**Common error codes** (`netlify/lib/http.ts`, any route): 400 `bad_request` (and route-specific 400 codes such as `bad_id`, `bad_slug`, `missing_query`, `query_too_long`, `bad_days`, `bad_job_id`, `bad_proposal_id`, `bad_status`, `bad_messages`), 403 `bad_origin`, 404 `not_found`, 405 `method_not_allowed` (with `Allow`), 413 `too_large`, 415 `bad_content_type`, 429 from Netlify's `rateLimit`. Public recipe routes add 502 `upstream_error`, 503 `data_unavailable` and 500 `internal_error`. Console-specific codes are listed per route in `api-contracts.md`.
+
+**Auth error codes** (from `requireUser`/`requireRole`, ADR 0010; every console route and `/api/me` can return them, except `mfa_required`, which only the console routes return, and `config_missing`, which only `/api/config` returns):
 
 | Status | `code` | When | User-facing `error` (Wren to finalise) |
 |---|---|---|---|
@@ -248,7 +252,7 @@ Every **user** and **console** response sets `Cache-Control: no-store`.
 | 401 | `auth_invalid` | the token fails `jwtVerify` (bad signature, algorithm not ES256/RS256, expired, wrong `iss`/`aud`), or claim `role` is not `authenticated`, or `is_anonymous` is true | "Your session has ended. Please sign in again." |
 | 403 | `no_profile` | the token is valid but there is no `profiles` row | "Your account isn't set up yet. Ask the project lead." |
 | 403 | `profile_mismatch` | the returned row's `id` is not the token's `sub` (RLS misconfigured) | same as `forbidden_role` |
-| 403 | `forbidden_role` | the role is not in `CONSOLE_ROLES` | "You don't have access to the Agent Console." |
+| 403 | `forbidden_role` | the role is not in `KNOWN_ROLES` (also on `/api/me`), or, on a console route, not in `CONSOLE_ROLES` | "You don't have access to the Agent Console." |
 | 403 | `mfa_required` | console role, but the token's `aal` is not `aal2` (mandatory TOTP, `docs/security-supabase-auth.md` D-c, R13) | "Confirm your sign-in with your authenticator app." |
 | 503 | `auth_unavailable` | `SUPABASE_URL` or `SUPABASE_PUBLISHABLE_KEY` missing or malformed (checked before any fetch); JWKS unreachable; profile read errored or timed out (5 s) | "Sign-in service is unavailable. Try again in a minute." |
 | 503 | `config_missing` | `/api/config` only: either env var missing, or the key does not start `sb_publishable_` | "Sign-in isn't set up yet. Try again later." |

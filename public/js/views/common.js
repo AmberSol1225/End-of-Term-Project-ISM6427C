@@ -77,13 +77,13 @@ export async function unsaveMeal(meal) {
 export const SAVE_FAIL = { title: "Couldn't save this recipe", body: "Your phone is short on space, or you're offline. Remove one from Saved and try again." };
 
 /**
- * A toggle button: "Save for offline" <-> "Saved. Remove". aria-pressed carries the state; result goes to the live region.
+ * A toggle button: "Save for offline" <-> "Saved. Remove". the label carries the state; result goes to the live region.
  * getMeal() returns the meal object ({id, imageMedium|image}) when needed (the hero only has summary data).
  */
 export function saveButton(getMeal, { cls = "btn btn-secondary", onChange } = {}) {
-  const btn = h("button", { type: "button", class: cls, "aria-pressed": "false" }, h("span", { text: "Save for offline" }));
+  const btn = h("button", { type: "button", class: cls }, h("span", { text: "Save for offline" }));
   const label = btn.querySelector("span");
-  const paint = (saved) => { btn.setAttribute("aria-pressed", saved ? "true" : "false"); label.textContent = saved ? "Saved. Remove" : "Save for offline"; };
+  const paint = (saved) => { btn.dataset.saved = saved ? "1" : ""; label.textContent = saved ? "Saved. Remove" : "Save for offline"; };
   const meal0 = getMeal();
   if (meal0) isSaved(meal0.id).then(paint).catch(() => {});
   btn.addEventListener("click", async () => {
@@ -91,12 +91,11 @@ export function saveButton(getMeal, { cls = "btn btn-secondary", onChange } = {}
     if (!meal) return;
     btn.disabled = true;
     try {
-      if (btn.getAttribute("aria-pressed") === "true") {
+      if (btn.dataset.saved === "1") {
         await unsaveMeal(meal); paint(false); announce("Removed from Saved.");
       } else {
         const res = await saveMeal(meal);
         if (res.ok) { paint(true); announce("Saved for offline."); } else {
-          announce(`${SAVE_FAIL.title}. ${SAVE_FAIL.body}`);
           toast({ message: `${SAVE_FAIL.title}. ${SAVE_FAIL.body}`, actions: [{ label: "Open Saved", onClick: () => navigate("/saved") }] });
         }
       }
