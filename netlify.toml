@@ -27,7 +27,32 @@
     "data/**",
   ]
 
-# Real pages, no catch-all redirect. /api/* routes come from each function's config.path.
+# Real pages for How it works, Resources, Guide and auth. App-shell routes are rewritten (200, not a redirect)
+# to their shell page; there is no catch-all, so unknown paths still 404. /api/* routes come from config.path.
+[[redirects]]
+  from = "/restaurants"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/restaurants/*"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/recipe/*"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/search"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/saved"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/console/*"
+  to = "/console/index.html"
+  status = 200
 
 # CSP and friends apply to static pages. Function responses set their own headers.
 [[headers]]

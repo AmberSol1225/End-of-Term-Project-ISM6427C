@@ -1,0 +1,51 @@
+# API contracts (as built, 2026-12-14)
+
+What the browser may call. Everything is same-origin `/api/*` (CLAUDE.md). Errors are always JSON `{error: <user copy>, code: <machine code>}`. The source of each contract is the named file; if the two disagree, the code wins and this page is out of date.
+
+## Public recipe routes (Basil, `netlify/functions/*.mts`)
+
+| Route | Response |
+|---|---|
+| `GET /api/restaurants` (`?sort=nearby` opt-in) | `{restaurants:[{slug,name,city,cuisine,neighborhood,image,dishCount,distanceKm}], sortedBy}` |
+| `GET /api/restaurants/:slug` | `{restaurant, dishes:[{rank,name,nameLang,type,idMeal,match:{score,label},completeness,thumb,sources}], attribution, disclaimer}` |
+| `GET /api/meal/:id` | `{id,name,area,category,image,imageMedium,imageSmall,youtube,source,tags,ingredients,steps,completeness,mealUrl,attribution,attributionUrl}` |
+| `GET /api/search?q=` | `{meals:[{id,name,image}], attribution}` |
+| `GET /api/today?days=N` | `{date,timezone,method,attribution,pick:P,upcoming:[{date,pick:P}]}` with `P = {dish,restaurant,meal,scores,reasons}` |
+
+"Today's pick" is a deterministic daily rotation (America/New_York), not popularity: TheMealDB has no popularity data. Never label it "trending" or "popular".
+
+## Auth routes (Mira, `netlify/functions/config.mts`, `me.mts`)
+
+| Route | Response |
+|---|---|
+| `GET /api/config` | `{supabaseUrl, publishableKey}`, or 503 `config_missing` |
+| `GET /api/me` (Bearer) | `{id,email,role,aal}`; 401 `auth_required`/`auth_invalid`; 403 `no_profile`/`profile_mismatch`/`forbidden_role`; 503 `auth_unavailable` |
+
+The browser uses `public/js/auth.js` only: `authFetch`, `getMe`, `isConsoleUser`, `signOutAndGoHome(scope)`, `GATE_COPY`.
+
+## Console routes (Dax). All need a `super_admin` with `aal2`; non-GET requests also need a same-origin request
+
+| Route | Response |
+|---|---|
+| `GET /api/agents` | `{agents:[{slug,name,persona,role,model,modelId,modelReason,personality,description,skills,knowledge:[{title,kind}]}]}` |
+| `POST /api/agents/:slug/chat` `{messages}` | SSE stream of `text`, `tool`, `proposal`, `done`, `error` events |
+| `POST /api/agents/:slug/jobs` `{messages}` or `{resumeFrom}` | 202 `{jobId,status:"queued"}` |
+| `GET /api/jobs/:id` | `{id,status,progress,resultText,proposalIds,error,canContinue,...}` (poll every 2–3 s) |
+| `GET /api/proposals?status=` | `{proposals:[...], approvalsLeftToday, approvalsCap}` |
+| `GET /api/proposals/:id` | full proposal with `files[].diff`, `statusLabel`, `canApprove`, `approvalsLeftToday`, `approvalsCap` |
+| `POST /api/proposals/:id/approve` `{}` | `{status:"committed",commitSha,commitUrl,...}`; 429 `approval_cap`, 409 `stale`/`in_progress`/`main_moved`/`not_pending`, 422 `guardrail_failed`, 502 `github_error` |
+| `POST /api/proposals/:id/reject` `{reason?}` | `{status:"rejected"}` |
+
+There is no deploy-finished signal under D4: after Approve the UI shows "Deploying" and links to `commitUrl`.
+
+### SSE chat events
+
+| Event | Data | Notes |
+|---|---|---|
+| `text` | `{type:"text", text}` | A delta; append it to the message. |
+| `tool` | `{type:"tool", name, status:"start"|"ok"|"error", detail}` | |
+| `proposal` | `{type:"proposal", id, title, files}` | |
+| `done` | `{type:"done", outcome:"done"|"deadline"|"max_turns"|"max_tokens"|"refused", proposalIds, usage, truncated}` | For `deadline` and `max_turns`, offer "Continue as a background job". |
+| `error` | `{type:"error", code, message}` | |
+
+Exactly one `done` or `error` event ends the stream.
