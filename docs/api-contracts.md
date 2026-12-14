@@ -1,6 +1,6 @@
 # API contracts (as built, 2026-12-14)
 
-What the browser may call. Everything is same-origin `/api/*` (CLAUDE.md). Errors are always JSON `{error: <user copy>, code: <machine code>}`. The source of each contract is the named file; if the two disagree, the code wins and this page is out of date.
+What the browser may call. Everything is same-origin `/api/*` (CLAUDE.md). Errors are always JSON `{error: <user copy>, code: <machine code>}`. The source of each contract is the named file; if the two disagree, the code wins and this page is out of date. The route map (method, auth, function file, rate limit, common error codes) is `03-architecture.md` §3.5; this page holds the response shapes. Checked against `netlify/functions/*.mts` and the callers in `public/js/**` in the Wave C architecture review (2026-12-14).
 
 ## Public recipe routes (Basil, `netlify/functions/*.mts`)
 

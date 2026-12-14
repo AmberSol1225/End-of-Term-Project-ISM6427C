@@ -135,9 +135,6 @@ async function newPage(browser, viewport, base, problems, { sw = false } = {}) {
     const text = m.text();
     // The error-state checks below ask the mock for 404 and 502 on purpose; the browser logs those as console errors.
     if (/status of (404|502)/.test(text) && /\/api\//.test(m.location().url)) return;
-    // Known gap in public/js/sw-register.js (Kai): with no active worker yet, saveForOffline fetches the image from the page,
-    // and connect-src does not allow www.themealdb.com. The error is caught, but it is a CSP console error. Reported in the hand-off.
-    if (/themealdb\.com\/images.*Content Security Policy/s.test(text) && /sw-register\.js/.test(m.location().url)) return;
     problems.push(`console: ${text} @ ${m.location().url}`);
   });
   page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
@@ -239,9 +236,11 @@ async function run() {
     // save for offline, then see it under Saved, then offline
     await page.goto(base + "/recipe/53151", { waitUntil: "load" });
     await page.waitForSelector(".recipe-bar");
-    await page.locator(".recipe-bar [aria-pressed]").first().click();
+    const saveBtn = page.locator(".recipe-bar button", { hasText: /Save for offline|Saved\. Remove/ }).first();
+    ok((await saveBtn.getAttribute("aria-pressed")) === null, "recipe: Save button has no aria-pressed (the label carries the state)");
+    await saveBtn.click();
     await page.waitForTimeout(800);
-    ok((await page.locator(".recipe-bar [aria-pressed]").first().getAttribute("aria-pressed")) === "true", "recipe: Save for offline toggles to saved");
+    ok(((await saveBtn.textContent()) || "").includes("Saved. Remove"), "recipe: Save for offline toggles to 'Saved. Remove'");
     await page.locator(`${tab} a`, { hasText: "Saved" }).click();
     await page.waitForTimeout(500);
     ok(await page.locator(".saved-list").getByText("Gambas al Ajillo").isVisible(), "saved: the saved recipe is listed");
@@ -286,22 +285,54 @@ async function run() {
     await page.goto(base + "/recipe/53144", { waitUntil: "load" });
     await page.waitForSelector(".recipe-bar");
     await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.waitForTimeout(1500); // the first claim reloads the page once (sw-register.js controllerchange)
-    await page.waitForLoadState("load");
-    await page.reload({ waitUntil: "load" }); // now controlled by the worker
-    await page.waitForSelector(".recipe-bar");
-    await page.locator(".recipe-bar [aria-pressed]").first().click();
-    await page.waitForTimeout(1000);
+    await page.locator(".recipe-bar button", { hasText: "Save for offline" }).first().click();
+    await page.getByText("Saved. Remove").first().waitFor({ timeout: 5000 });
     await page.goto(base + "/", { waitUntil: "load" });
     await page.waitForSelector(".hero");
     await context.setOffline(true);
-    // A client-side move to /saved. (A hard reload of /saved offline falls to offline.html today: sw.js only maps "/" to the shell. See the hand-off.)
-    await page.locator(".tab-bar a", { hasText: "Saved" }).click();
-    await page.waitForTimeout(800);
+    // A hard page load of /saved with no connection: the worker must answer with the app shell.
+    await page.goto(base + "/saved", { waitUntil: "load" });
+    await page.waitForSelector("h1", { timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(500);
     const h1 = await page.locator("h1").first().textContent().catch(() => "");
     ok(h1 === "Saved", `offline: Saved opens with no connection (h1: ${h1 || "none"})`);
     ok(await page.getByText("Paella").first().isVisible().catch(() => false), "offline: the saved recipe is listed");
     ok(await page.getByText("You're offline. Showing saved data.").isVisible().catch(() => false), "offline: banner shown");
+    await context.close();
+  }
+
+  // SC 2.4.11 Focus Not Obscured, recipe page at 320x568: Tab through every control; none may sit under the sticky bar or tab bar.
+  console.log("\n== 2.4.11 at 320x568");
+  {
+    const problems = [];
+    const { context, page } = await newPage(browser, { width: 320, height: 568 }, base, problems);
+    await page.goto(base + "/recipe/53151?r=casa-juancho-miami&dish=1", { waitUntil: "load" });
+    await page.waitForSelector(".recipe-bar");
+    await page.waitForTimeout(400);
+    const hidden = [];
+    let seen = 0;
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press("Tab");
+      const r = await page.evaluate(() => {
+        const el = document.activeElement;
+        if (!el || el === document.body) return null;
+        const b = el.getBoundingClientRect();
+        const overlap = (sel) => [...document.querySelectorAll(sel)].some((o) => {
+          const c = getComputedStyle(o); if (c.display === "none" || c.visibility === "hidden") return false;
+          const q = o.getBoundingClientRect();
+          // Fully hidden = the focused box lies entirely inside the bar (2.4.11 AA fails only when the control is entirely hidden).
+          return b.top >= q.top && b.bottom <= q.bottom && b.left >= q.left - 1 && b.right <= q.right + 1;
+        });
+        const bars = [...document.querySelectorAll(".recipe-bar, .tab-bar")].some((o) => o.contains(el));
+        return { name: (el.getAttribute("aria-label") || el.textContent || el.id || el.tagName).trim().slice(0, 30), inBar: bars, covered: !bars && (overlap(".recipe-bar") || overlap(".tab-bar") || overlap(".site-header")) };
+      });
+      if (!r) continue;
+      seen += 1;
+      if (r.covered) hidden.push(r.name);
+    }
+    ok(seen > 8, `2.4.11: tabbed through ${seen} controls`);
+    ok(hidden.length === 0, `2.4.11: no focused control hidden behind the sticky bar, tab bar or header (${hidden.join(", ") || "none"})`);
+    ok(problems.length === 0, `2.4.11: no console errors (${problems.slice(0, 3).join(" | ") || "none"})`);
     await context.close();
   }
 
