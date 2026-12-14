@@ -82,23 +82,26 @@ match = 0.50 * nameSimilarity(dishName, strMeal)        // token-set similarity 
 
 #### Cuisine → TheMealDB area (mealdb-api-expert and restaurant-data-curator, 2026-12-14)
 
-**Live check: not possible in this session.** `www.themealdb.com` was blocked by the network proxy (shell: `CONNECT tunnel failed, response 403`; web fetch: host not resolvable), so `list.php?a=list` was **not** re-fetched today. The table uses the responses captured earlier on 2026-12-14: the fixtures in `knowledge/restaurant-data-curator/examples/fixtures/` (`list-areas.json` is a subset of the live list, plus `filter-area-Cuban.json`, `filter-area-Haitian.json` and `filter-area-Jamaican.json`) and the area list in `knowledge/mealdb-api-expert/docs/01-v1-endpoints-and-keys.md`. Re-run both checks live before `data/restaurants.json` is built.
+**Live check: done 2026-12-14** (network now allows `www.themealdb.com`; test key `1`, one request per area, 1 s apart). Area names come from `list.php?a=list` (195 entries) and meal counts from `filter.php?a=<area>`. Raw responses are recorded in `tests/fixtures/mealdb/` (see its README); tests must use them and never call TheMealDB live.
 
 Rule (`restaurant-data-curation` skill, `knowledge/restaurant-data-curator/examples/02-cuisine-to-area.mjs`): set `area` only when the name is in `list.php?a=list` **and** `filter.php?a=<area>` returns at least one meal. Otherwise set `area: null` and match dishes by name and ingredients.
 
-| Restaurant cuisine | TheMealDB `strArea` | In area list (captured) | Meals from `filter.php?a=` (captured) | Use as `area` |
+| Restaurant cuisine | TheMealDB `strArea` | In area list (live) | Meals from `filter.php?a=` (live) | Use as `area` |
 |---|---|---|---|---|
 | Jamaican | `Jamaican` | yes | 27 | **yes** |
-| Cuban | `Cuban` | yes | 0 (`"meals": null`) | **no** → `null` |
-| Haitian | `Haitian` | yes | 0 (`"meals": null`) | **no** → `null` |
-| Dominican | `Dominican` | yes, but listed **twice** (Dominica and Dominican Republic) | not checked | not yet: unverified, and the name alone cannot say which country |
-| Puerto Rican, Colombian, Venezuelan, Peruvian, Nicaraguan, Bahamian, Trinidadian, Mexican, Spanish, American | same spelling | yes | not checked | not yet: unverified until a live filter returns meals |
-| Salvadoran, Honduran, Guatemalan | same spelling | yes per the mealdb-api-expert note; not in the curator's subset fixture | not checked | not yet: unverified |
-| Caribbean, Floribbean, Nuevo Latino, Latin fusion | none | no single area | — | `null` by rule |
+| Spanish | `Spanish` | yes | 48 | **yes** |
+| Mexican | `Mexican` | yes | 6 | **yes** |
+| Cuban | `Cuban` | yes | 0 (`"meals": null`) | **no** -> `null` |
+| Haitian | `Haitian` | yes | 0 | **no** -> `null` |
+| Dominican | `Dominican` | yes, listed **twice** (strCountry Dominica and Dominican Republic) | 0 | **no** -> `null` |
+| Puerto Rican | `Puerto Rican` | yes | 0 (also 0 as `Puerto_Rican`) | **no** -> `null` |
+| Colombian, Venezuelan, Peruvian, Nicaraguan, Bahamian, Trinidadian, American | same spelling | yes | 0 each | **no** -> `null` |
+| Salvadoran, Honduran, Guatemalan | same spelling | yes | 0 each | **no** -> `null` |
+| Caribbean, Floribbean, Nuevo Latino, Latin fusion | none | no single area | n/a | `null` by rule |
 
-Sources: https://www.themealdb.com/api/json/v1/1/list.php?a=list and https://www.themealdb.com/api/json/v1/1/filter.php?a=Cuban (also `Haitian`, `Jamaican`), captured 2026-12-14 as fixtures in `knowledge/restaurant-data-curator/examples/fixtures/`; not re-fetched in the follow-up.
+Sources (all captured 2026-12-14): https://www.themealdb.com/api/json/v1/1/list.php?a=list and https://www.themealdb.com/api/json/v1/1/filter.php?a=Jamaican (likewise `Cuban`, `Haitian`, `Dominican`, `Puerto%20Rican`, `Colombian`, `Venezuelan`, `Peruvian`, `Nicaraguan`, `Bahamian`, `Trinidadian`, `Mexican`, `Spanish`, `American`, `Salvadoran`, `Honduran`, `Guatemalan`). Counts are for key `1` and can change as TheMealDB adds meals: re-run before `data/restaurants.json` is built. Unverified: whether the free key silently truncates larger areas (the largest count seen was 48).
 
-Effect on the match score: when `area` is `null`, the area term above scores 0, so a Cuban or Haitian dish can reach at most 0.80. "Close match" (≥ 0.75) still needs strong name, category and ingredient agreement, which is the honest result for cuisines TheMealDB barely covers. Dishes with no candidate get `idMeal: null` and the "No home recipe yet" label.
+Effect on the match score: when `area` is `null`, the area term above scores 0, so a Cuban, Haitian, Dominican or Puerto Rican dish can reach at most 0.80. "Close match" (≥ 0.75) still needs strong name, category and ingredient agreement, which is the honest result for cuisines TheMealDB barely covers. Dishes with no candidate get `idMeal: null` and the "No home recipe yet" label.
 
 ### Score 3: Recipe completeness ("how cookable is this recipe page?")
 
