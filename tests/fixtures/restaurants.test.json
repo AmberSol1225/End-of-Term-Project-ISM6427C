@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "updated": "2026-12-14",
+  "restaurants": [
+    {
+      "slug": "test-jerk-miami", "name": "Test Jerk House", "city": "Miami", "county": "Miami-Dade",
+      "cuisine": "Jamaican", "neighborhood": "Little Haiti", "website": "https://example.com",
+      "lat": 25.82, "lng": -80.19,
+      "sources": [{ "url": "https://example.com/menu", "checked": "2026-12-14" }],
+      "dishes": [
+        { "name": "Jerk Chicken", "rank": 1, "type": "Chicken", "keyIngredients": ["chicken", "allspice"], "idMeal": "52937", "match": 0.82, "sources": [{ "url": "https://example.com/menu", "checked": "2026-12-14" }] },
+        { "name": "Oxtail", "rank": 2, "type": "Beef", "keyIngredients": ["oxtail"], "idMeal": null, "match": null, "sources": [{ "url": "https://example.com/menu", "checked": "2026-12-14" }] }
+      ]
+    },
+    {
+      "slug": "test-cafe-hialeah", "name": "Café Prueba", "city": "Hialeah", "county": "Miami-Dade",
+      "cuisine": "Cuban", "website": "https://example.org",
+      "lat": 25.86, "lng": -80.28,
+      "sources": [{ "url": "https://example.org/menu", "checked": "2026-12-14" }],
+      "dishes": [
+        { "name": "Ropa Vieja", "nameLang": "es", "rank": 1, "type": "Beef", "keyIngredients": ["beef", "peppers"], "idMeal": "99999", "match": 0.6, "sources": [{ "url": "https://example.org/menu", "checked": "2026-12-14" }] },
+        { "name": "Flan", "rank": 2, "type": "Dessert", "keyIngredients": ["egg"], "idMeal": "11111", "match": 0.3, "sources": [{ "url": "https://example.org/menu", "checked": "2026-12-14" }] }
+      ]
+    },
+    {
+      "slug": "test-grill-boca", "name": "Boca Grill", "city": "Boca Raton", "county": "Palm Beach",
+      "cuisine": "American", "website": null, "lat": 26.35, "lng": -80.08,
+      "sources": [{ "url": "https://example.net", "checked": "2026-12-14" }],
+      "dishes": [
+        { "name": "Jerk Chicken Rice", "rank": 1, "type": "Chicken", "keyIngredients": ["chicken"], "idMeal": "52937", "match": 0.55, "sources": [{ "url": "https://example.net", "checked": "2026-12-14" }] }
+      ]
+    }
+  ]
+}

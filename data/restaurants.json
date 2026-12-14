@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "updated": "2026-12-14",
+  "_note": "Method (2026-12-14): restaurants and dishes come from public search results (restaurant menus, local press, guide articles, aggregator listings). Restaurant websites and several press pages could not be fetched from the curator session, so those sources are not verified by fetch; see data/README.md. idMeal values were checked against TheMealDB lookup.php and the recorded fixtures. match = recipe-scoring formula (0.50 name, 0.20 area, 0.15 category, 0.15 ingredient Jaccard), computed by hand. Lat/lng omitted: no source with coordinates was reached.",
+  "restaurants": [
+    {
+      "slug": "versailles-restaurant-miami",
+      "name": "Versailles Restaurant",
+      "city": "Miami",
+      "county": "Miami-Dade",
+      "cuisine": "Cuban",
+      "area": null,
+      "website": "https://www.versaillesrestaurant.com/",
+      "sources": [
+        { "url": "https://theculturetrip.com/north-america/usa/florida/miami/little-havana/articles/versailles-the-most-famous-cuban-restaurant-in-little-havana", "checked": "2026-12-14" }
+      ],
+      "dishes": [
+        {
+          "name": "Ropa Vieja", "nameLang": "es", "rank": 1, "type": "Beef",
+          "keyIngredients": ["beef", "tomato", "bell pepper", "onion"],
+          "idMeal": null, "match": 0.16,
+          "sources": [
+            { "url": "https://www.timeout.com/miami/restaurants/best-cuban-restaurants-in-miami", "checked": "2026-12-14" },
+            { "url": "https://www.foursquare.com/versaill7110047?tipsPage=2", "checked": "2026-12-14" }
+          ]
+        },
+        {
+          "name": "Croquetas", "nameLang": "es", "rank": 2, "type": "Starter",
+          "keyIngredients": ["ham", "milk", "egg", "breadcrumbs"],
+          "idMeal": null, "match": 0.29,
+          "sources": [
+            { "url": "https://www.wikipedia.org/wiki/Versailles_Restaurant", "checked": "2026-12-14" },
+            { "url": "https://theculturetrip.com/north-america/usa/florida/miami/little-havana/articles/versailles-the-most-famous-cuban-restaurant-in-little-havana", "checked": "2026-12-14" }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "coyo-taco-wynwood-miami",
+      "name": "Coyo Taco",
+      "city": "Miami",
+      "county": "Miami-Dade",
+      "cuisine": "Mexican",
+      "area": "Mexican",
+      "website": "https://www.coyotaco.com/",
+      "sources": [
+        { "url": "https://www.miaminewtimes.com/?p=40480709", "checked": "2026-12-14" }
+      ],
+      "dishes": [
+        {
+          "name": "Birria Tacos", "nameLang": "es", "rank": 1, "type": "Beef",
+          "keyIngredients": ["beef brisket", "guajillo chili", "ancho chili", "oregano"],
+          "idMeal": null, "match": 0.36,
+          "sources": [
+            { "url": "https://www.miamiandbeaches.com/restaurants/top-taco-places-in-miami", "checked": "2026-12-14" },
+            { "url": "https://www.miaminewtimes.com/?p=40480709", "checked": "2026-12-14" }
+          ]
+        },
+        {
+          "name": "Baja Fish Tacos", "rank": 2, "type": "Seafood",
+          "keyIngredients": ["white fish", "flour tortilla", "lime", "cabbage"],
+          "idMeal": "52819", "match": 0.57,
+          "sources": [
+            { "url": "https://www.miamiandbeaches.com/restaurants/top-taco-places-in-miami", "checked": "2026-12-14" }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "casa-juancho-miami",
+      "name": "Casa Juancho",
+      "city": "Miami",
+      "county": "Miami-Dade",
+      "cuisine": "Spanish",
+      "area": "Spanish",
+      "website": "https://casajuancho.com/menu",
+      "sources": [
+        { "url": "https://casajuancho.com/menu", "checked": "2026-12-14" },
+        { "url": "https://www.timeout.com/miami/restaurants/casa-juancho", "checked": "2026-12-14" }
+      ],
+      "dishes": [
+        {
+          "name": "Paella Marinera", "nameLang": "es", "rank": 1, "type": "Seafood",
+          "keyIngredients": ["shrimp", "scallops", "calamari", "clams", "mussels"],
+          "idMeal": "53151", "match": 0.61,
+          "sources": [
+            { "url": "https://casajuancho.com/menu", "checked": "2026-12-14" },
+            { "url": "https://www.timeout.com/miami/restaurants/casa-juancho", "checked": "2026-12-14" }
+          ]
+        },
+        {
+          "name": "Gambas al Ajillo", "nameLang": "es", "rank": 2, "type": "Seafood",
+          "keyIngredients": ["shrimp", "olive oil", "garlic"],
+          "idMeal": "53144", "match": 0.87,
+          "sources": [
+            { "url": "https://www.miaminewtimes.com/?p=40417345", "checked": "2026-12-14" },
+            { "url": "https://casajuancho.com/menu", "checked": "2026-12-14" }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "ariete-coconut-grove-miami",
+      "name": "Ariete",
+      "city": "Miami",
+      "county": "Miami-Dade",
+      "cuisine": "Modern American",
+      "area": null,
+      "website": "https://arietecoconutgrove.com/",
+      "sources": [
+        { "url": "https://www.cbsnews.com/miami/news/ariete-has-worldly-menu-with-comforts-of-home", "checked": "2026-12-14" }
+      ],
+      "dishes": [
+        {
+          "name": "Pastrami-Style Wagyu Short Rib", "rank": 1, "type": "Beef",
+          "keyIngredients": ["short rib", "wagyu beef", "black pepper", "garlic"],
+          "idMeal": null, "match": 0.16,
+          "sources": [
+            { "url": "https://www.cbsnews.com/miami/news/ariete-has-worldly-menu-with-comforts-of-home", "checked": "2026-12-14" }
+          ]
+        },
+        {
+          "name": "Wood-Grilled Oysters with Bone Marrow Butter", "rank": 2, "type": "Seafood",
+          "keyIngredients": ["oysters", "bone marrow", "butter", "garlic"],
+          "idMeal": null, "match": 0.15,
+          "sources": [
+            { "url": "https://blog.resy.com/?p=2881", "checked": "2026-12-14" }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "jerk-machine-lauderhill",
+      "name": "Jerk Machine",
+      "city": "Lauderhill",
+      "county": "Broward",
+      "cuisine": "Jamaican",
+      "area": "Jamaican",
+      "website": "https://www.jerkmachine.com/",
+      "sources": [
+        { "url": "https://soulofamerica.com/us-cities/fort-lauderdale/ftl-restaurants/jerk-machine-lauderhill/", "checked": "2026-12-14" }
+      ],
+      "dishes": [
+        {
+          "name": "Jerk Chicken", "rank": 1, "type": "Chicken",
+          "keyIngredients": ["chicken", "scotch bonnet", "allspice", "thyme"],
+          "idMeal": "52937", "match": 0.62,
+          "sources": [
+            { "url": "https://soulofamerica.com/us-cities/fort-lauderdale/ftl-restaurants/jerk-machine-lauderhill/", "checked": "2026-12-14" }
+          ]
+        },
+        {
+          "name": "Oxtail", "rank": 2, "type": "Beef",
+          "keyIngredients": ["oxtail", "butter beans", "scotch bonnet", "thyme"],
+          "idMeal": "52943", "match": 0.53,
+          "sources": [
+            { "url": "https://soulofamerica.com/us-cities/fort-lauderdale/ftl-restaurants/jerk-machine-lauderhill/", "checked": "2026-12-14" }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "fiwe-island-grill-west-palm-beach",
+      "name": "Fiwe Island Grill & Wine Bar",
+      "city": "West Palm Beach",
+      "county": "Palm Beach",
+      "cuisine": "Caribbean",
+      "area": null,
+      "website": "https://v2-fiweja.getbento.com/about/",
+      "sources": [
+        { "url": "https://v2-fiweja.getbento.com/about/", "checked": "2026-12-14" },
+        { "url": "https://wanderlog.com/place/details/1523880/fiwe", "checked": "2026-12-14" }
+      ],
+      "dishes": [
+        {
+          "name": "Jerk Chicken", "rank": 1, "type": "Chicken",
+          "keyIngredients": ["chicken", "scotch bonnet", "allspice", "thyme"],
+          "idMeal": null, "match": 0.42,
+          "sources": [
+            { "url": "https://wanderlog.com/place/details/1523880/fiwe", "checked": "2026-12-14" }
+          ]
+        },
+        {
+          "name": "Oxtail", "rank": 2, "type": "Beef",
+          "keyIngredients": ["oxtail", "butter beans", "scotch bonnet", "thyme"],
+          "idMeal": null, "match": 0.33,
+          "sources": [
+            { "url": "https://wanderlog.com/place/details/1523880/fiwe", "checked": "2026-12-14" }
+          ]
+        },
+        {
+          "name": "Goat Curry", "rank": 3, "type": "Goat",
+          "keyIngredients": ["goat", "curry powder", "scotch bonnet", "thyme"],
+          "idMeal": "53354", "match": 0.5,
+          "sources": [
+            { "url": "https://wanderlog.com/place/details/1523880/fiwe", "checked": "2026-12-14" }
+          ]
+        }
+      ]
+    }
+  ]
+}
