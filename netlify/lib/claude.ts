@@ -21,13 +21,13 @@ import type {
   BetaToolUseBlock,
 } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { randomUUID } from "node:crypto";
-import { checkChanges } from "./pathPolicy.ts";
+import { checkAgainstTree, checkChanges } from "./pathPolicy.ts";
 import { scanForSecrets } from "./secretScan.ts";
 import type { AgentDefinition } from "./agents.ts";
 import { loadKnowledge } from "./agents.ts";
 import { STORES, createJSON, nowIso, type Proposal, type ProposalFile, type StoredMessage } from "./blobs.ts";
-import { GitHubError, getFile, getHeadSha, githubConfig, listFiles, MAX_READ_BYTES, type GitHubConfig } from "./github.ts";
-import { reserveTokens, settleTokens } from "./limits.ts";
+import { GitHubError, getFile, getHeadSha, getTree, githubConfig, listFiles, MAX_READ_BYTES, type GitHubConfig } from "./github.ts";
+import { COPY, reserveTokens, settleTokens } from "./limits.ts";
 
 // ---------- limits per mode ----------
 
@@ -266,9 +266,10 @@ export async function proposeChanges(obj: Record<string, unknown>, ctx: ToolCont
   }
   const accepted = policy.changes as { path: string; content: string | null }[];
 
-  // 2. secret scan over everything that would be stored or committed
+  // 2. secret scan on title and summary (they become the commit message); file contents
+  //    were already scanned inside checkChanges
   const secretHits: string[] = [];
-  for (const [label, text] of [["title", title], ["summary", summary], ...accepted.map((c) => [c.path, c.content ?? ""])] as [string, string][]) {
+  for (const [label, text] of [["title", title], ["summary", summary]] as [string, string][]) {
     for (const hit of scanForSecrets(text)) secretHits.push(`- ${label}: looks like a secret (${String(hit.pattern).slice(0, 60)})`);
   }
   if (secretHits.length) return fail("Proposal rejected by the secret scan. Remove these values:\n" + secretHits.join("\n"));
@@ -280,6 +281,12 @@ export async function proposeChanges(obj: Record<string, unknown>, ctx: ToolCont
   let head: string;
   try {
     head = await getHeadSha(cfg);
+    const tree = await getTree(cfg, head);
+    if (tree.truncated) return fail("The repository tree is too large to check, so the proposal cannot be stored.");
+    const treeErrors = checkAgainstTree(accepted, tree.entries);
+    if (treeErrors.length) {
+      return fail("Proposal rejected by the path rules:\n" + treeErrors.map((x) => `- ${x.path}: ${x.reason}`).join("\n"));
+    }
     for (const c of accepted) {
       const cur = await getFile(cfg, c.path, head);
       if (!cur && c.content === null) return fail(`${c.path} does not exist on main, so it cannot be deleted.`, c.path);
@@ -297,7 +304,7 @@ export async function proposeChanges(obj: Record<string, unknown>, ctx: ToolCont
     id,
     status: "pending",
     agent: ctx.agent.slug,
-    agentName: ctx.agent.name,
+    agentName: ctx.agent.persona,
     model: ctx.agent.modelId,
     title,
     summary,
@@ -348,6 +355,7 @@ export interface LoopOptions {
   now?: () => number;
   startedAt?: number;
   client?: Anthropic;
+  signal?: AbortSignal; // the client went away: stop at the next safe point
 }
 
 export function claudeConfigured(): boolean {
@@ -412,6 +420,7 @@ export async function runAgentLoop(opts: LoopOptions): Promise<LoopResult> {
   for (let turn = 0; turn < opts.limits.maxTurns; turn++) {
     const left = deadlineAt - now();
     if (left < opts.limits.minCallMs) return result("deadline", null);
+    if (opts.signal?.aborted) return result("error", null, { code: "cancelled", message: "Cancelled." });
 
     const params = {
       model: opts.agent.modelId,
@@ -426,11 +435,13 @@ export async function runAgentLoop(opts: LoopOptions): Promise<LoopResult> {
     };
     const reservation = await reserveTokens(estimateTokens({ system, messages, tools: TOOLS }, opts.limits.maxTokens));
     if (!reservation) {
-      return result("budget", null, { code: "budget_exceeded", message: "Today's Claude budget is used up. Try again tomorrow." });
+      return result("budget", null, { code: "agent_budget_used", message: COPY.agentBudget });
     }
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), left);
+    const onCancel = () => controller.abort();
+    opts.signal?.addEventListener("abort", onCancel, { once: true });
     let message: BetaMessage;
     let turnText = "";
     try {
@@ -446,7 +457,9 @@ export async function runAgentLoop(opts: LoopOptions): Promise<LoopResult> {
       message = (await stream.finalMessage()) as BetaMessage;
     } catch (e) {
       clearTimeout(timer);
+      opts.signal?.removeEventListener("abort", onCancel);
       await settleTokens(reservation, reservation.reserved); // usage unknown: keep the estimate
+      if (opts.signal?.aborted) return result("error", null, { code: "cancelled", message: "Cancelled." });
       if (controller.signal.aborted) return result("deadline", null);
       if (!(e instanceof Anthropic.APIError) && streamRetries++ < 1 && turnText === "") {
         turn--; // unparseable eager tool input or a dropped connection before any output: re-issue once
@@ -457,6 +470,7 @@ export async function runAgentLoop(opts: LoopOptions): Promise<LoopResult> {
       return result("error", null, mapped);
     }
     clearTimeout(timer);
+    opts.signal?.removeEventListener("abort", onCancel);
     streamRetries = 0;
 
     const u = message.usage;
@@ -476,7 +490,6 @@ export async function runAgentLoop(opts: LoopOptions): Promise<LoopResult> {
     const toolUses = message.content.filter((b): b is BetaToolUseBlock => b.type === "tool_use");
     if (stop === "refusal") return result("refused", stop, { code: "refused", message: "The agent declined this request." });
     if (stop === "max_tokens") return result("max_tokens", stop); // never run a possibly truncated tool input
-    if (stop === "pause_turn") continue;
     if (stop !== "tool_use" || toolUses.length === 0) {
       return stop === "end_turn" || stop === "stop_sequence"
         ? result("done", stop)
@@ -495,4 +508,32 @@ export async function runAgentLoop(opts: LoopOptions): Promise<LoopResult> {
     messages.push({ role: "user", content: results });
   }
   return result("max_turns", "tool_use");
+}
+
+// ---------- request validation (chat and jobs) ----------
+
+export const MAX_CHAT_TURNS = 20;
+export const MAX_CHAT_BYTES = 32 * 1024;
+
+/**
+ * Client-held history: {messages:[{role,content}]}, 1-20 turns, alternating, starting and
+ * ending with a user turn (no assistant prefill), plain text only. The client never sends
+ * the system prompt, the model or tool blocks; anything else in the body is ignored.
+ */
+export function validateChatBody(body: unknown): { ok: true; messages: StoredMessage[] } | { ok: false; message: string } {
+  const msgs = body && typeof body === "object" ? (body as { messages?: unknown }).messages : undefined;
+  if (!Array.isArray(msgs) || msgs.length === 0) return { ok: false, message: "Send at least one message." };
+  if (msgs.length > MAX_CHAT_TURNS) return { ok: false, message: `Send at most ${MAX_CHAT_TURNS} messages.` };
+  const out: StoredMessage[] = [];
+  for (let i = 0; i < msgs.length; i++) {
+    const m = msgs[i] as { role?: unknown; content?: unknown };
+    const expected = i % 2 === 0 ? "user" : "assistant";
+    if (!m || m.role !== expected) return { ok: false, message: "Messages must alternate, starting with the user." };
+    if (typeof m.content !== "string") return { ok: false, message: "Each message needs text content." };
+    const content = m.content.replace(CONTROL_RE, "").trim();
+    if (!content) return { ok: false, message: "Messages cannot be empty." };
+    out.push({ role: expected, content });
+  }
+  if (out[out.length - 1].role !== "user") return { ok: false, message: "The last message must be from the user." };
+  return { ok: true, messages: out };
 }

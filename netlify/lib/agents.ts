@@ -18,23 +18,27 @@ export type ModelAlias = keyof typeof MODEL_IDS;
 
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 
-/** What the browser may see (GET /api/agents). */
+export type KnowledgeTitle = { title: string; kind: "doc" | "examples" };
+
+/** What the browser may see (GET /api/agents). Titles only, never file contents. */
 export interface AgentInfo {
   slug: string;
-  name: string; // persona first name, e.g. "Dax"
-  title: string; // role, e.g. "Agent Console Engineer"
+  name: string; // frontmatter name (= slug), as in docs/04 §4.2
+  persona: string; // display name, e.g. "Dax"
+  role: string; // one line, e.g. "Agent Console Engineer"
   model: ModelAlias; // alias after resolution
   modelId: string; // API model id
   modelReason: string;
   personality: string;
   description: string;
   skills: string[];
-  knowledge: string[]; // repo-relative paths of the knowledge files loaded into the prompt
+  knowledge: KnowledgeTitle[];
 }
 
-/** Server-only view, includes the system prompt body. */
+/** Server-only view: the system prompt body and the knowledge file paths. */
 export interface AgentDefinition extends AgentInfo {
   body: string;
+  knowledgePaths: string[];
 }
 
 // ---------- parsing (pure, unit-tested) ----------
@@ -112,7 +116,7 @@ export function buildAgent(
   fileSlug: string,
   text: string,
   brains: ReturnType<typeof parseAgentBrains>,
-  knowledge: string[],
+  knowledge: { path: string; title: string; kind: KnowledgeTitle["kind"] }[] = [],
 ): AgentDefinition | null {
   const fm = parseFrontmatter(text);
   if (!fm) return null;
@@ -127,16 +131,18 @@ export function buildAgent(
   const firstParagraph = fm.body.split(/\n\s*\n/)[0]?.replace(/\s+/g, " ").trim() ?? "";
   return {
     slug: name,
-    name: row?.name || bodyName?.[1] || persona?.[1] || name,
-    title: persona?.[2]?.trim() || name,
+    name,
+    persona: row?.name || bodyName?.[1] || persona?.[1] || name,
+    role: persona?.[2]?.trim() || name.replace(/-/g, " "),
     model: model.alias,
     modelId: model.id,
     modelReason: row?.modelReason ?? "",
     personality: row?.personality || firstParagraph,
     description,
     skills: Array.isArray(fm.data.skills) ? fm.data.skills.filter((s) => SLUG_RE.test(s)) : [],
-    knowledge,
+    knowledge: knowledge.map(({ title, kind }) => ({ title, kind })),
     body: fm.body,
+    knowledgePaths: knowledge.map((k) => k.path),
   };
 }
 
@@ -164,7 +170,13 @@ export async function findRoot(): Promise<string> {
   throw new Error("agents: bundled .claude/agents folder not found");
 }
 
-async function knowledgeFiles(root: string, slug: string): Promise<string[]> {
+/** Title of a knowledge file: its first "# " heading, else its file name. */
+export function knowledgeTitle(text: string, fallback: string): string {
+  const h = /^#\s+(.+)$/m.exec(text);
+  return (h?.[1] ?? fallback).replace(/[`*]/g, "").trim().slice(0, 120);
+}
+
+async function knowledgeFiles(root: string, slug: string): Promise<{ path: string; title: string; kind: KnowledgeTitle["kind"] }[]> {
   const files: string[] = [];
   try {
     const docs = (await readdir(join(root, "knowledge", slug, "docs"))).filter((f) => /^[\w.-]+\.md$/.test(f)).sort();
@@ -178,7 +190,13 @@ async function knowledgeFiles(root: string, slug: string): Promise<string[]> {
   } catch {
     /* no examples README */
   }
-  return files;
+  const out: { path: string; title: string; kind: KnowledgeTitle["kind"] }[] = [];
+  for (const path of files) {
+    const text = await readFile(join(root, path), "utf8");
+    const kind = path.includes("/examples/") ? "examples" : "doc";
+    out.push({ path, kind, title: knowledgeTitle(text, path.split("/").pop() ?? path) });
+  }
+  return out;
 }
 
 let cache: Promise<{ root: string; agents: Map<string, AgentDefinition> }> | null = null;
@@ -219,10 +237,12 @@ export function resetAgentCache(): void {
   cache = null;
 }
 
-/** Public list, sorted by slug, with no system prompt or knowledge text. */
+/** Public list (orchestrator first, then by slug), with no system prompt or knowledge text. */
 export async function listAgents(): Promise<AgentInfo[]> {
   const { agents } = await registry();
-  return [...agents.values()].map(({ body: _body, ...info }) => info);
+  return [...agents.values()]
+    .sort((a, b) => (a.slug === "orchestrator" ? -1 : b.slug === "orchestrator" ? 1 : a.slug.localeCompare(b.slug)))
+    .map(({ body: _body, knowledgePaths: _paths, ...info }) => info);
 }
 
 /** Looks a slug up in the registry. Never builds a path from user input. */
@@ -239,14 +259,14 @@ export const KNOWLEDGE_BUDGET_BYTES = 60_000;
  * Stable order and content keep the prompt cache prefix identical across requests.
  */
 export async function loadKnowledge(
-  agent: AgentInfo,
+  agent: AgentDefinition,
   budget = KNOWLEDGE_BUDGET_BYTES,
 ): Promise<{ files: { path: string; text: string }[]; truncated: boolean }> {
   const { root } = await registry();
   const files: { path: string; text: string }[] = [];
   let used = 0;
   let truncated = false;
-  for (const rel of agent.knowledge) {
+  for (const rel of agent.knowledgePaths) {
     const text = await readFile(join(root, rel), "utf8");
     const bytes = Buffer.byteLength(text);
     if (used + bytes <= budget) {

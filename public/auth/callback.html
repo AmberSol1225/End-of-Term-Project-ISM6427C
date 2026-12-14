@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Signing you in · SoFlo Plates</title>
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/auth-pages.js"></script>
+</head>
+<body class="page page--bare" data-page="callback">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner container container--reading">
+      <a class="site-brand" href="/">SoFlo Plates</a>
+    </div>
+  </header>
+  <main id="main" class="container container--reading section">
+    <noscript><p class="alert alert-warning">Sign-in needs JavaScript. You can still browse recipes without an account.</p></noscript>
+    <section class="card" data-view="working">
+      <div class="card-body stack">
+        <h1 class="title-1" tabindex="-1">Signing you in</h1>
+        <p class="caption" role="status" data-role="status">One moment…</p>
+        <p data-role="continue-wrap" hidden><a class="btn btn-primary" data-role="continue" href="/">Continue</a></p>
+      </div>
+    </section>
+    <section class="card" data-view="confirmed" hidden>
+      <div class="card-body stack">
+        <h1 class="title-1" tabindex="-1">Email confirmed</h1>
+        <p>You can sign in now.</p>
+        <p><a class="btn btn-primary" data-role="continue" href="/">Continue</a></p>
+      </div>
+    </section>
+    <section class="card" data-view="failed" hidden>
+      <div class="card-body stack">
+        <h1 class="title-1" tabindex="-1">We couldn't finish signing you in</h1>
+        <p>Open the link on the device and browser where you started. If you're not sure, start again.</p>
+        <p><a class="link link-block" href="/auth/login.html">Back to sign in</a></p>
+      </div>
+    </section>
+    <section class="card" data-view="cancelled" hidden>
+      <div class="card-body stack">
+        <h1 class="title-1" tabindex="-1">Google sign-in was cancelled</h1>
+        <p>Nothing changed. You can try again or use your email.</p>
+        <p><a class="link link-block" href="/auth/login.html">Back to sign in</a></p>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer container container--reading">
+    <p>Sign-in is only for the SoFlo Plates team. You don't need an account to browse recipes.</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Reset your password · SoFlo Plates</title>
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/auth-pages.js"></script>
+</head>
+<body class="page page--bare" data-page="forgot">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner container container--reading">
+      <a class="site-brand" href="/">SoFlo Plates</a>
+    </div>
+  </header>
+  <main id="main" class="container container--reading section">
+    <noscript><p class="alert alert-warning">Sign-in needs JavaScript. You can still browse recipes without an account.</p></noscript>
+    <section class="card" data-view="form">
+      <div class="card-body stack">
+        <h1 class="title-1" tabindex="-1">Reset your password</h1>
+        <p class="caption" role="status" data-role="status">Getting ready</p>
+        <div class="alert alert-error" data-role="error-summary" tabindex="-1" hidden>
+          <div class="stack-sm">
+            <p class="alert-title" data-role="error-title"></p>
+            <p data-role="error-message"></p>
+            <div class="cluster" data-role="error-actions"></div>
+          </div>
+        </div>
+        <form class="stack" data-form="forgot" novalidate>
+          <div class="field">
+            <label class="field-label" for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="320">
+            <p class="field-error" id="email-error" hidden></p>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" data-label-busy="Sending…" disabled>Send reset link</button>
+          <p class="caption" data-role="countdown" hidden></p>
+        </form>
+        <p><a class="link link-block" href="/auth/login.html">Back to sign in</a></p>
+      </div>
+    </section>
+    <section class="card" data-view="done" hidden>
+      <div class="card-body stack">
+        <h1 class="title-1" tabindex="-1">Check your email</h1>
+        <p>If that address has an account, we sent a link to reset the password. Open it on this device. It works once and expires after a while.</p>
+        <p class="caption" role="status" data-role="status"></p>
+        <button type="button" class="btn btn-secondary" data-action="resend" disabled>Send another link</button>
+        <p class="caption" data-role="countdown" hidden></p>
+        <p><a class="link link-block" href="/auth/login.html">Back to sign in</a></p>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer container container--reading">
+    <p>Sign-in is only for the SoFlo Plates team. You don't need an account to browse recipes.</p>
+  </footer>
+</body>
+</html>

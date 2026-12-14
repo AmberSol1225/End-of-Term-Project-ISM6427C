@@ -123,24 +123,30 @@ export async function getFile(
   return { sha: j.sha, content, size: j.size ?? content.length };
 }
 
-/** Regular files (mode 100644/100755) under `dir` at `ref`. Symlinks and submodules are skipped. */
-export async function listFiles(cfg: GitHubConfig, ref: string, dir: string): Promise<{ paths: string[]; truncated: boolean }> {
+export type TreeEntry = { path: string; mode: string; type: string };
+
+/** Recursive tree at `ref` (GET /git/trees/{ref}?recursive=1). `truncated` = GitHub cut the list. */
+export async function getTree(cfg: GitHubConfig, ref: string): Promise<{ entries: TreeEntry[]; truncated: boolean }> {
   const j = await ok(
-    api<{ tree?: { path: string; type: string; mode: string }[]; truncated?: boolean }>(
-      cfg,
-      "GET",
-      "GET /git/trees",
-      `/git/trees/${encodeURIComponent(ref)}?recursive=1`,
-    ),
+    api<{ tree?: TreeEntry[]; truncated?: boolean }>(cfg, "GET", "GET /git/trees", `/git/trees/${encodeURIComponent(ref)}?recursive=1`),
     "GET /git/trees",
     [200],
   );
+  const entries = (j.tree ?? [])
+    .filter((e) => e && typeof e.path === "string" && typeof e.mode === "string" && typeof e.type === "string")
+    .map((e) => ({ path: e.path, mode: e.mode, type: e.type }));
+  return { entries, truncated: !!j.truncated };
+}
+
+/** Regular files (mode 100644/100755) under `dir` at `ref`. Symlinks and submodules are skipped. */
+export async function listFiles(cfg: GitHubConfig, ref: string, dir: string): Promise<{ paths: string[]; truncated: boolean }> {
+  const { entries, truncated } = await getTree(cfg, ref);
   const prefix = dir ? dir.replace(/\/+$/, "") + "/" : "";
-  const paths = (j.tree ?? [])
+  const paths = entries
     .filter((e) => e.type === "blob" && (e.mode === "100644" || e.mode === "100755"))
     .map((e) => e.path)
     .filter((p) => !prefix || p.startsWith(prefix));
-  return { paths, truncated: !!j.truncated };
+  return { paths, truncated };
 }
 
 /**

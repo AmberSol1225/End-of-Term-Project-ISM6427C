@@ -5,7 +5,43 @@
 // - job-slots               running background jobs (at most 2, docs/04 §4.7)
 // Plus the HMAC that authenticates agent-jobs -> agent-job-run (ADR 0006).
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { requireRole, type AuthUser } from "./auth.ts";
 import { STORES, readJSON, createJSON, casJSON } from "./blobs.ts";
+import { checkOrigin, error } from "./http.ts";
+
+// ---------- request gate (every console route) ----------
+
+/**
+ * 1. requireRole FIRST (token + super_admin + aal2, ADR 0010), before the body is read and
+ *    before any Blobs, GitHub or Claude call.  2. For non-GET: same-origin check (S16).
+ * The JSON content-type check happens in readJson.
+ */
+export async function consoleGate(req: Request): Promise<{ ok: true; user: AuthUser } | { ok: false; response: Response }> {
+  const auth = await requireRole(req);
+  if (!auth.ok) return auth;
+  const bad = checkOrigin(req);
+  if (bad) return { ok: false, response: bad };
+  return auth;
+}
+
+/** One JSON log line: route, status, code, user id, duration. Never tokens, bodies or file contents. */
+export function logLine(fields: { route: string; status: number; code?: string; userId?: string; ms?: number; [k: string]: unknown }): void {
+  console.log(JSON.stringify({ at: "console", ...fields }));
+}
+
+/** Exact copy shared by every console route (docs/ux/flows-and-copy.md §11). */
+export const COPY = {
+  agentBudget: "The daily limit for agent replies is used up. Try again tomorrow.",
+  approvalCap: (cap: number) => `Daily limit reached (${cap}). Try tomorrow.`,
+  stale: "Not published: main changed since this proposal. Ask the agent to redo it.",
+  blockedFile: "One file isn't allowed. Nothing was changed.",
+  secretFile: "A file looks like it contains a secret. Nothing was changed.",
+  commitFailed: "Nothing was changed. Try again.",
+  proposalNotFound: "We can't find that proposal. It may be from an older session.",
+} as const;
+
+/** 429 with the separate code for "daily agent budget used" (not the approval cap). */
+export const agentBudgetResponse = () => error(429, "agent_budget_used", COPY.agentBudget);
 
 export const utcDay = (d = new Date()) => d.toISOString().slice(0, 10);
 
@@ -75,6 +111,10 @@ export async function settleTokens(res: TokenReservation, actual: number): Promi
 
 export function maxApprovalsPerDay(): number {
   return intEnv("MAX_APPROVALS_PER_DAY", 10, 100);
+}
+
+export async function approvalsUsedToday(): Promise<number> {
+  return readCounter(`approvals:${utcDay()}`);
 }
 
 export async function reserveApproval(): Promise<{ day: string } | null> {

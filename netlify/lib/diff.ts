@@ -50,12 +50,13 @@ export function diffLines(a: string[], b: string[]): DiffOp[] {
         ops.push({ type: " ", text: a[start + i], oldNo: start + i + 1, newNo: start + j + 1 });
         i++;
         j++;
-      } else if (j < m && (i === n || lcs[i * w + j + 1] >= lcs[(i + 1) * w + j])) {
-        ops.push({ type: "+", text: b[start + j], oldNo: 0, newNo: start + j + 1 });
-        j++;
-      } else {
+      } else if (i < n && (j === m || lcs[(i + 1) * w + j] >= lcs[i * w + j + 1])) {
+        // removals before additions on a tie, like git
         ops.push({ type: "-", text: a[start + i], oldNo: start + i + 1, newNo: 0 });
         i++;
+      } else {
+        ops.push({ type: "+", text: b[start + j], oldNo: 0, newNo: start + j + 1 });
+        j++;
       }
     }
   } else {

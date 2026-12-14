@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Choose a new password · SoFlo Plates</title>
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/auth-pages.js"></script>
+</head>
+<body class="page page--bare" data-page="reset">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner container container--reading">
+      <a class="site-brand" href="/">SoFlo Plates</a>
+    </div>
+  </header>
+  <main id="main" class="container container--reading section">
+    <noscript><p class="alert alert-warning">Sign-in needs JavaScript. You can still browse recipes without an account.</p></noscript>
+    <section class="card" data-view="form">
+      <div class="card-body stack">
+        <h1 class="title-1" tabindex="-1">Choose a new password</h1>
+        <p class="caption" role="status" data-role="status">Getting ready</p>
+        <div class="alert alert-error" data-role="error-summary" tabindex="-1" hidden>
+          <div class="stack-sm">
+            <p class="alert-title" data-role="error-title"></p>
+            <p data-role="error-message"></p>
+            <div class="cluster" data-role="error-actions"></div>
+          </div>
+        </div>
+        <form class="stack" data-form="reset" novalidate>
+          <div class="field">
+            <label class="field-label" for="new-password">New password</label>
+            <input id="new-password" name="new-password" type="password" autocomplete="new-password" required aria-describedby="new-password-hint new-password-error" minlength="12" maxlength="1024">
+            <p class="field-hint" id="new-password-hint">At least 12 characters. A passphrase works well.</p>
+            <p class="field-error" id="new-password-error" hidden></p>
+          </div>
+          <div class="field">
+            <label class="field-label" for="confirm-password">Confirm new password</label>
+            <input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" required aria-describedby="confirm-password-error" minlength="12" maxlength="1024">
+            <p class="field-error" id="confirm-password-error" hidden></p>
+          </div>
+          <button type="button" class="btn btn-ghost" aria-pressed="false" data-toggle-password="new-password confirm-password">Show password</button>
+          <button type="submit" class="btn btn-primary btn-block" data-label-busy="Saving…" disabled>Save password</button>
+        </form>
+      </div>
+    </section>
+    <section class="card" data-view="done" hidden>
+      <div class="card-body stack">
+        <h1 class="title-1" tabindex="-1">Password changed</h1>
+        <p>You're signed in.</p>
+        <p><a class="btn btn-primary" data-role="continue" href="/">Continue</a></p>
+      </div>
+    </section>
+    <section class="card" data-view="failed" hidden>
+      <div class="card-body stack">
+        <h1 class="title-1" tabindex="-1">This link didn't work</h1>
+        <p>Reset links work once, and only in the browser where you asked for them. Ask for a new link on this device.</p>
+        <p><a class="btn btn-primary" href="/auth/forgot.html">Send a new link</a></p>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer container container--reading">
+    <p>Sign-in is only for the SoFlo Plates team. You don't need an account to browse recipes.</p>
+  </footer>
+</body>
+</html>

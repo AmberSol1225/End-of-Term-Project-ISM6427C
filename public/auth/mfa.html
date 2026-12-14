@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Authenticator · SoFlo Plates</title>
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/auth-pages.js"></script>
+</head>
+<body class="page page--bare" data-page="mfa">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner container container--reading">
+      <a class="site-brand" href="/">SoFlo Plates</a>
+    </div>
+  </header>
+  <main id="main" class="container container--reading section">
+    <noscript><p class="alert alert-warning">Sign-in needs JavaScript. You can still browse recipes without an account.</p></noscript>
+    <section class="card" data-view="loading">
+      <div class="card-body stack">
+        <h1 class="title-1" tabindex="-1">Authenticator</h1>
+        <p class="caption" role="status" data-role="status">Getting ready</p>
+        <div class="alert alert-error" data-role="error-summary" tabindex="-1" hidden>
+          <div class="stack-sm">
+            <p class="alert-title" data-role="error-title"></p>
+            <p data-role="error-message"></p>
+            <div class="cluster" data-role="error-actions"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="card" data-view="enrol" hidden>
+      <div class="card-body stack">
+        <h1 class="title-1" tabindex="-1">Set up your authenticator app</h1>
+        <p>You need an authenticator app, like the one on your phone or in your password manager. It gives you a six-digit code each time you sign in to the Agent Console.</p>
+        <div class="alert alert-error" data-role="error-summary" tabindex="-1" hidden>
+          <div class="stack-sm">
+            <p class="alert-title" data-role="error-title"></p>
+            <p data-role="error-message"></p>
+            <div class="cluster" data-role="error-actions"></div>
+          </div>
+        </div>
+        <section class="stack-sm stack" aria-labelledby="qr-heading">
+          <h2 class="title-3" id="qr-heading">Step 1: Scan this QR code with the app.</h2>
+          <img data-role="qr" width="200" height="200" alt="QR code for your authenticator app. If you can't scan it, use the setup key below." hidden>
+        </section>
+        <section class="stack-sm stack" aria-labelledby="key-heading">
+          <h2 class="title-3" id="key-heading">Step 2: Or type this setup key into the app.</h2>
+          <p><code data-role="secret" translate="no"></code></p>
+          <div class="cluster">
+            <button type="button" class="btn btn-secondary" data-action="copy-key">Copy key</button>
+            <span class="caption" role="status" data-role="copy-status"></span>
+          </div>
+          <p class="caption">Keep this key private. Anyone who has it can make your codes.</p>
+        </section>
+        <section class="stack-sm stack" aria-labelledby="code-heading">
+          <h2 class="title-3" id="code-heading">Step 3: Enter the code from the app.</h2>
+          <form class="stack" data-form="mfa-enrol" novalidate>
+          <div class="field">
+            <label class="field-label" for="code">Six-digit code</label>
+            <input id="code" name="code" type="text" autocomplete="one-time-code" required aria-describedby="code-hint code-error" inputmode="numeric" pattern="[0-9]{6}" maxlength="7" spellcheck="false">
+            <p class="field-hint" id="code-hint">Digits only</p>
+            <p class="field-error" id="code-error" hidden></p>
+          </div>
+            <button type="submit" class="btn btn-primary btn-block" data-label-busy="Checking…">Confirm and continue</button>
+          </form>
+        </section>
+      </div>
+    </section>
+    <section class="card" data-view="challenge" hidden>
+      <div class="card-body stack">
+        <h1 class="title-1" tabindex="-1">Enter your code</h1>
+        <p>Open your authenticator app and enter the six-digit code for SoFlo Plates.</p>
+        <div class="alert alert-error" data-role="error-summary" tabindex="-1" hidden>
+          <div class="stack-sm">
+            <p class="alert-title" data-role="error-title"></p>
+            <p data-role="error-message"></p>
+            <div class="cluster" data-role="error-actions"></div>
+          </div>
+        </div>
+        <form class="stack" data-form="mfa-challenge" novalidate>
+          <div class="field">
+            <label class="field-label" for="challenge-code">Six-digit code</label>
+            <input id="challenge-code" name="challenge-code" type="text" autocomplete="one-time-code" required aria-describedby="challenge-code-hint challenge-code-error" inputmode="numeric" pattern="[0-9]{6}" maxlength="7" spellcheck="false">
+            <p class="field-hint" id="challenge-code-hint">Digits only</p>
+            <p class="field-error" id="challenge-code-error" hidden></p>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" data-label-busy="Checking…">Confirm</button>
+        </form>
+        <p class="caption">Lost your authenticator app? Ask the project lead.</p>
+        <p><button type="button" class="btn btn-ghost" data-action="sign-out">Sign out</button></p>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer container container--reading">
+    <p>Sign-in is only for the SoFlo Plates team. You don't need an account to browse recipes.</p>
+  </footer>
+</body>
+</html>
