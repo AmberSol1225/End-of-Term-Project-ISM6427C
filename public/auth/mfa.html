@@ -37,6 +37,7 @@
     <section class="card" data-view="enrol" hidden>
       <div class="card-body stack">
         <h1 class="title-1" tabindex="-1">Set up your authenticator app</h1>
+        <p class="visually-hidden" role="status" data-role="status"></p>
         <p>You need an authenticator app, like the one on your phone or in your password manager. It gives you a six-digit code each time you sign in to the Agent Console.</p>
         <div class="alert alert-error" data-role="error-summary" tabindex="-1" hidden>
           <div class="stack-sm">
@@ -45,7 +46,7 @@
             <div class="cluster" data-role="error-actions"></div>
           </div>
         </div>
-        <section class="stack-sm stack" aria-labelledby="qr-heading">
+        <section class="stack-sm stack" aria-labelledby="qr-heading" data-role="qr-step">
           <h2 class="title-3" id="qr-heading">Step 1: Scan this QR code with the app.</h2>
           <img data-role="qr" width="200" height="200" alt="QR code for your authenticator app. If you can't scan it, use the setup key below." hidden>
         </section>
@@ -70,11 +71,13 @@
             <button type="submit" class="btn btn-primary btn-block" data-label-busy="Checking…">Confirm and continue</button>
           </form>
         </section>
+        <p><button type="button" class="btn btn-ghost" data-action="sign-out">Sign out</button></p>
       </div>
     </section>
     <section class="card" data-view="challenge" hidden>
       <div class="card-body stack">
         <h1 class="title-1" tabindex="-1">Enter your code</h1>
+        <p class="visually-hidden" role="status" data-role="status"></p>
         <p>Open your authenticator app and enter the six-digit code for SoFlo Plates.</p>
         <div class="alert alert-error" data-role="error-summary" tabindex="-1" hidden>
           <div class="stack-sm">

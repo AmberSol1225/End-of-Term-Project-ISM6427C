@@ -208,9 +208,11 @@ export default function (t, ctx) {
     try {
       const missing = [];
       for (const p of ["/", "/restaurants", "/saved", "/search", "/how-it-works", "/resources", "/guide/", "/auth/login.html", "/auth/register.html", "/auth/forgot.html", "/auth/mfa.html", "/console/", "/offline.html"]) {
-        await open(s.page, p);
-        const href = await s.page.locator('link[rel="manifest"]').first().getAttribute("href", { timeout: 1500 }).catch(() => null);
-        if (href !== "/manifest.webmanifest") missing.push(p);
+        // Check the HTML the server sends: gated pages (/console/, /auth/mfa.html) redirect a signed-out
+        // browser during load, which aborts a page.goto, but the served document must still link the manifest.
+        const r = await fetch(ctx.url + p);
+        const html = r.status === 200 ? await r.text() : "";
+        if (!/<link rel="manifest" href="\/manifest\.webmanifest">/.test(html)) missing.push(p);
       }
       equal(missing.join(", "), "", "pages without <link rel=manifest href=/manifest.webmanifest> (pwa-installability: every page)");
       await open(s.page, "/");

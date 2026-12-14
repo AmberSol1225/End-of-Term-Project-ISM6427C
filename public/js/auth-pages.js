@@ -50,7 +50,7 @@ const COPY = {
   insufficient_aal: { title: "One more step", message: "Confirm your sign-in with your authenticator app.", action: "enter-code" },
 };
 const FIELD = {
-  email_missing: "Enter your email address.", // Mira
+  email_missing: "Enter your email address, like name@example.com.", // Wren §14.1 g (also shown for a malformed address)
   password_missing: "Enter your password.", // Mira
   weak: "Use at least 12 characters.",
   mismatch: "The two passwords don't match.",
@@ -131,7 +131,9 @@ function showSummary(code, root = activeView(), { focus = true } = {}) {
   const node = copy.action && actionNode(copy.action);
   if (node) actions.append(node);
   box.hidden = false;
+  // Unfocused (offline, failure on load): the box itself is not read out, so mirror it in the status region (Wren §14.2).
   if (focus) box.focus();
+  else setStatus(`${copy.title}. ${copy.message}`, root);
 }
 
 function setFieldError(input, text) {
@@ -155,7 +157,7 @@ function clearFieldErrors(form) {
   for (const input of $$("input", form)) setFieldError(input, "");
 }
 
-/** Busy state: disabled submit with the busy label, aria-busy on the form (Wren §10.1). */
+/** Busy state: disabled submit with the busy label, aria-busy on the form, and the label announced (Wren §10.1, §14.2). */
 function setBusy(form, busy) {
   const btn = $('button[type="submit"]', form);
   if (!btn) return;
@@ -164,6 +166,8 @@ function setBusy(form, busy) {
   btn.textContent = busy ? btn.dataset.labelBusy || btn.dataset.labelIdle : btn.dataset.labelIdle;
   if (busy) form.setAttribute("aria-busy", "true");
   else form.removeAttribute("aria-busy");
+  // A changed button label is usually not read out; the status region is.
+  setStatus(busy ? btn.dataset.labelBusy || "" : "", form.closest("[data-view]") ?? activeView());
 }
 
 function enableForms(root = document) {
@@ -179,7 +183,10 @@ function watchConnection() {
       for (const b of $$('button[type="submit"], [data-action="google"]', root)) b.disabled = true;
     } else {
       const box = $('[data-role="error-summary"]', root);
-      if (box && $('[data-role="error-title"]', box).textContent === COPY.offline.title) clearSummary(root);
+      if (box && $('[data-role="error-title"]', box).textContent === COPY.offline.title) {
+        clearSummary(root);
+        setStatus("", root);
+      }
       enableForms(root);
     }
   };
@@ -264,7 +271,7 @@ async function loginPage() {
     const r = await getMe();
     if (r.ok) {
       $('[data-role="email"]').textContent = r.me.email ?? "";
-      showView("signed-in", { focus: false });
+      showView("signed-in");
       return;
     }
   }
@@ -400,7 +407,7 @@ async function forgotPage() {
     if (!lastEmail) return;
     resend.disabled = true;
     const code = await send(lastEmail);
-    setStatus(code ? COPY[code]?.title ?? COPY.unavailable.title : "We sent another link.", done); // Mira
+    setStatus(code ? COPY[code]?.title ?? COPY.unavailable.title : "If that address has an account, we sent another link.", done); // Wren §14.1 g: neutral
     lockResend();
   });
 }
@@ -424,7 +431,7 @@ async function resetPage() {
     const s = await mfaStatus().catch(() => null);
     allowed = s?.currentLevel === "aal2";
   }
-  if (!allowed) return showView("failed", { focus: false });
+  if (!allowed) return showView("failed");
   setStatus("");
 
   form.addEventListener("submit", async (ev) => {
@@ -472,22 +479,22 @@ async function callbackPage() {
   cleanAuthParamsFromUrl(); // remove ?code= / token_hash / error from the address immediately
   if (params.hasError) {
     // Google returns error=access_denied when the person cancels (OAuth 2.0, RFC 6749 §4.1.2.1).
-    return showView(params.error === "access_denied" ? "cancelled" : "failed", { focus: false });
+    return showView(params.error === "access_denied" ? "cancelled" : "failed");
   }
   if (!params.code && !params.tokenHash) return window.location.replace(ROUTES.login);
 
   try {
     await getClient();
   } catch {
-    return showView("failed", { focus: false });
+    return showView("failed");
   }
   let viaEmail = false;
   if (params.tokenHash) {
     viaEmail = true;
-    if (await verifyEmailLink(params.tokenHash, params.type, ["email", "signup"])) return showView("failed", { focus: false });
+    if (await verifyEmailLink(params.tokenHash, params.type, ["email", "signup"])) return showView("failed");
   } else {
     const r = await exchangeCode(params.code);
-    if (r.error) return showView("failed", { focus: false });
+    if (r.error) return showView("failed");
     if (r.recovery) return window.location.replace(ROUTES.reset); // a recovery code belongs on the reset page
   }
   setStatus("One moment…");
@@ -556,6 +563,9 @@ async function mfaPage() {
 
   // Enrol: no verified authenticator yet. Stale unverified TOTP factors are removed first.
   const view = showView("enrol");
+  $('[data-action="sign-out"]', view).addEventListener("click", () => signOutAndGoHome("local")); // a way out (Wren §14.2)
+  const qrStep = $('[data-role="qr-step"]', view);
+  qrStep.hidden = true; // Step 1 shows only once there is a QR code to scan (Wren §14.2)
   let enrolled;
   try {
     enrolled = await mfaEnroll(status.unverifiedIds);
@@ -568,6 +578,7 @@ async function mfaPage() {
   if (enrolled.qrDataUrl) {
     img.src = enrolled.qrDataUrl; // data:image/svg+xml from Supabase; CSP img-src allows data:
     img.hidden = false;
+    qrStep.hidden = false;
   }
   $('[data-role="secret"]', view).textContent = (enrolled.secret.match(/.{1,4}/g) ?? []).join(" ");
   $('[data-action="copy-key"]', view).addEventListener("click", async () => {

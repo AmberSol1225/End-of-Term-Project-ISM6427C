@@ -79,9 +79,15 @@
   [headers.values]
     Cache-Control = "public, max-age=3600, must-revalidate"
 
+# Security headers are repeated on the auth and console rules (same values) so they hold even if the platform
+# applied only the most specific matching rule; the Netlify docs do not say how overlapping rules combine.
 [[headers]]
   for = "/auth/*"
   [headers.values]
+    Content-Security-Policy = "default-src 'self'; img-src 'self' https://www.themealdb.com data:; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://wezohsksnyhlfjonpqfd.supabase.co; form-action 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Content-Type-Options = "nosniff"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"
     Cache-Control = "no-store"
 
 # The console is linked as /console (no trailing slash). Whether "/console/*" also matches the bare path is
@@ -89,11 +95,19 @@
 [[headers]]
   for = "/console"
   [headers.values]
+    Content-Security-Policy = "default-src 'self'; img-src 'self' https://www.themealdb.com data:; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://wezohsksnyhlfjonpqfd.supabase.co; form-action 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Content-Type-Options = "nosniff"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"
     Cache-Control = "no-store"
     X-Robots-Tag = "noindex"
 
 [[headers]]
   for = "/console/*"
   [headers.values]
+    Content-Security-Policy = "default-src 'self'; img-src 'self' https://www.themealdb.com data:; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://wezohsksnyhlfjonpqfd.supabase.co; form-action 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Content-Type-Options = "nosniff"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"
     Cache-Control = "no-store"
     X-Robots-Tag = "noindex"
