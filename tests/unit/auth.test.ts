@@ -199,6 +199,8 @@ describe("S2 signature and algorithm → 401 auth_invalid", () => {
       .setProtectedHeader({ alg: "HS256", kid: es.kid })
       .sign(secret);
     expect(await codeOf(await requireRole(req(t)))).toEqual([401, "auth_invalid"]);
+    // Refused by OUR algorithm allow-list, not only because the key set has no symmetric key.
+    expect(warn.mock.calls.map((c) => c.join(" ")).join("\n")).toContain("ERR_JOSE_ALG_NOT_ALLOWED");
   });
   it("RS256 from the project key set is accepted", async () => {
     const t = await mint({}, { key: rs, alg: "RS256" });

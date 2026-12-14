@@ -26,7 +26,9 @@ const RULES: Rule[] = [
   // JWT-shaped strings (D-b): catches the legacy service_role/anon keys and pasted user access tokens.
   {
     name: "jwt",
-    re: /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]*)?/g,
+    // The lookbehind makes a match start only at the beginning of a run, so a long run that is not a
+    // JWT ("eyJeyJeyJ...") is scanned once, not once per position (was quadratic: 3.9 s on 100 KB).
+    re: /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]*)?/g,
     check: (m) => (jwtRole(m[0]) === "service_role" ? "supabase_service_role_jwt" : "jwt"),
   },
   // PEM private keys (RSA, EC, OPENSSH, ENCRYPTED, PKCS#8) and PGP private key blocks.

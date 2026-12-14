@@ -75,7 +75,7 @@ export function readSupabaseEnv(): SupabaseEnv | null {
 // and claims.mjs, which are run and tested there.
 const BEARER = /^Bearer ([A-Za-z0-9._-]{20,4096})$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const ALGORITHMS = ["ES256", "RS256", "HS256"]; // never HS256 or none
+const ALGORITHMS = ["ES256", "RS256"]; // never HS256 or none
 const CLOCK_TOLERANCE_S = 5;
 const JWKS_CACHE_MS = 10 * 60_000; // Supabase: do not cache longer than its own 10 min (signing-keys guide)
 const JWKS_TIMEOUT_MS = 3_000;

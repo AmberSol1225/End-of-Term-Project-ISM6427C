@@ -118,7 +118,8 @@ const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 // Lone UTF-16 surrogates cannot be encoded as UTF-8: TextEncoder would silently replace them.
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 // <script src="https://..."> or src="//..." in HTML: CSP `script-src 'self'` blocks it anyway; reject early.
-const EXTERNAL_SCRIPT = /<script\b[^>]*\bsrc\s*=\s*["']?\s*(?:[a-z][a-z0-9+.-]*:|\/\/|\\\\)/i;
+// [^>]{0,2000} is bounded so that many unclosed "<script " tags cannot make the scan quadratic.
+const EXTERNAL_SCRIPT = /<script\b[^>]{0,2000}?\bsrc\s{0,20}=\s{0,20}["']?\s{0,20}(?:[a-z][a-z0-9+.-]{0,30}:|\/\/|\\\\)/i;
 
 function contentErrors(path: string, content: string): string[] {
   const errors: string[] = [];
@@ -161,14 +162,19 @@ export function checkChanges(changes: FileChange[]): PolicyResult {
     return { ok: false, errors: [{ path: PROPOSAL, reason: "proposal has no file changes" }] };
   }
   if (changes.length > MAX_FILES) {
-    errors.push({ path: PROPOSAL, reason: `too many files (${changes.length}; the limit is ${MAX_FILES})` });
+    // Stop here: bounds the work an oversized (possibly hostile) proposal can make us do.
+    return { ok: false, errors: [{ path: PROPOSAL, reason: `too many files (${changes.length}; the limit is ${MAX_FILES})` }] };
   }
 
   const out: FileChange[] = [];
   const seen = new Set<string>();
   for (const change of changes) {
     const raw = change && typeof change === "object" ? (change as { path?: unknown }).path : undefined;
-    const shown = typeof raw === "string" ? JSON.stringify(raw.slice(0, MAX_PATH_LENGTH)) : String(typeof raw);
+    // Echo a rejected path only if it holds no secret; JSON.stringify makes control characters visible.
+    const shown =
+      typeof raw !== "string" ? String(typeof raw)
+      : scanForSecrets(raw.slice(0, 1000)).length > 0 ? "(path redacted: looks like a secret)"
+      : JSON.stringify(raw.slice(0, MAX_PATH_LENGTH));
     if (!change || typeof change !== "object" || typeof raw !== "string") {
       errors.push({ path: shown, reason: "each change needs a string path" });
       continue;

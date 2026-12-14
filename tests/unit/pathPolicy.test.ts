@@ -275,6 +275,11 @@ describe("content rules", () => {
     }
     expect(one("public/page.html", '<script type="module" src="/js/app.js"></script>').ok).toBe(true);
   });
+  it("checks a 100 KB hostile HTML file quickly", () => {
+    const t0 = performance.now();
+    one("public/page.html", "<script ".repeat(12000));
+    expect(performance.now() - t0).toBeLessThan(500);
+  });
 });
 
 describe("secret scan (required: sk-ant-, sb_secret_, JWT-shaped; D-b)", () => {
@@ -301,6 +306,19 @@ describe("secret scan (required: sk-ant-, sb_secret_, JWT-shaped; D-b)", () => {
   });
   it("rejects a secret hidden in a file path", () => {
     expectRejected(one(`docs/${join("gh", "p_", "aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wX2")}.md`), /secret/);
+  });
+  it("does not echo a secret held in an invalid path", () => {
+    const secret = join("gh", "p_", "aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wX2");
+    const r = one(`docs/my ${secret}.md`);
+    expectRejected(r, /invalid path/);
+    expect(JSON.stringify(r)).not.toContain(secret);
+  });
+  it("stops at the file cap without inspecting a huge hostile proposal", () => {
+    const many = Array.from({ length: 5000 }, () => ({ path: "docs/x.md", content: "x".repeat(MAX_BYTES) }));
+    const t0 = performance.now();
+    const r = checkChanges(many);
+    expect(performance.now() - t0).toBeLessThan(50);
+    expect(r.ok === false && r.errors.length).toBe(1);
   });
 });
 

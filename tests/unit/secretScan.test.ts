@@ -54,7 +54,7 @@ describe("scanForSecrets: JWTs (D-b)", () => {
 });
 
 describe("scanForSecrets: high-entropy values", () => {
-  const random40 = "q8ZpL2vX9rT4mN7bK1cF6hJ3sD0gW5yE8uA2iO4n";
+  const random40 = join("q8ZpL2vX9rT4", "mN7bK1cF6hJ3", "sD0gW5yE8uA2iO4n"); // assembled: keeps the repo scan clean
   it("flags a high-entropy value assigned to a key/token/secret name", () => {
     expect(patterns(`apiKey = "${random40}"`)).toEqual(["high_entropy_assignment"]);
     expect(patterns(`"client_secret": "${random40}"`)).toEqual(["high_entropy_assignment"]);
@@ -68,7 +68,7 @@ describe("scanForSecrets: high-entropy values", () => {
     expect(patterns(`see ${random40}Zz9 for details`)).toEqual(["high_entropy_token"]);
   });
   it("still flags a random token inside a URL path (e.g. a webhook URL)", () => {
-    expect(patterns("https://hooks.example.com/services/T0000/B0000/q8ZpL2vX9rT4mN7bK1cF6hJ3sD0gW5yE8u")).toEqual(["high_entropy_token"]);
+    expect(patterns(`https://hooks.example.com/services/T0000/B0000/${random40}`)).toEqual(["high_entropy_token"]);
   });
   it("reports a specific key once, not again as a generic high-entropy hit", () => {
     const key = join("sk-", "ant-", "api03-", "Ab3dEf6hIj9kLmNoPqRsTuVwXyZ0123456789");
@@ -119,6 +119,18 @@ describe("scanForSecrets: robustness", () => {
     const t0 = performance.now();
     expect(scanForSecrets(big)).toEqual([]);
     expect(performance.now() - t0).toBeLessThan(500);
+  });
+  it("stays fast on hostile 100 KB inputs (no quadratic backtracking)", () => {
+    const hostile = ["eyJ".repeat(34000), "eyJaaaaaaaaaaaa.".repeat(6000), "aB3".repeat(34000), "key=".repeat(25000), `${"github_pat_".repeat(9000)}`];
+    for (const text of hostile) {
+      const t0 = performance.now();
+      scanForSecrets(text);
+      expect(performance.now() - t0).toBeLessThan(500);
+    }
+  });
+  it("still finds a JWT after a quote, space, = or Bearer", () => {
+    const jwt = join("eyJ", "hbGciOiJIUzI1NiJ9", ".", "eyJ", "zdWIiOiIxMjM0NTY3ODkwIn0", ".sig");
+    for (const text of [`"${jwt}"`, `Authorization: Bearer ${jwt}`, `token=${jwt}`, jwt]) expect(patterns(text)).toEqual(["jwt"]);
   });
   it("is stable across repeated calls (no shared regex state)", () => {
     const key = join("gh", "p_", "aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wX2");
