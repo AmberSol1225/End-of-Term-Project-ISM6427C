@@ -1,6 +1,6 @@
 ---
 name: supabase-auth
-description: How this app signs people in with Supabase Auth: email and password (sign up, log in, log out, forgot password), Continue with Google (PKCE), the publishable key only (never a secret or service_role key), redirect URLs for Netlify, SMTP and rate limits, and what the browser session means for XSS. Use when building, wiring, reviewing or testing any sign-in page, auth callback, Supabase env var or Supabase Dashboard setting.
+description: How this app signs people in with Supabase Auth, covering email and password (sign up, log in, log out, forgot password), Continue with Google (PKCE), the publishable key only (never a secret or service_role key), redirect URLs for Netlify, SMTP and rate limits, and what the browser session means for XSS. Use when building, wiring, reviewing or testing any sign-in page, auth callback, Supabase env var or Supabase Dashboard setting.
 ---
 
 # Supabase Auth (client side and setup)

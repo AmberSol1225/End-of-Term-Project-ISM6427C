@@ -1,6 +1,6 @@
 ---
 name: supabase-rls-and-roles
-description: The profiles table with Row Level Security and the role gate every Netlify Function runs: verify the Supabase access token with jose, read profiles.role with the user's own token, allow only CONSOLE_ROLES, fail closed with fixed error codes. Includes the SQL, how the lead assigns super_admin, and the tests. Use when writing or reviewing netlify/lib/auth.ts, netlify/lib/roles.ts, any console function, or the SQL in Supabase.
+description: The profiles table with Row Level Security and the role gate every Netlify Function runs, which verifies the Supabase access token with jose, reads profiles.role with the user's own token, allows only CONSOLE_ROLES and fails closed with fixed error codes. Includes the SQL, how the lead assigns super_admin, and the tests. Use when writing or reviewing netlify/lib/auth.ts, netlify/lib/roles.ts, any console function, or the SQL in Supabase.
 ---
 
 # Supabase RLS and roles (server side)

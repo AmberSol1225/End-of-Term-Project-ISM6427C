@@ -31,12 +31,13 @@ Each agent also has its own knowledge folder, `knowledge/<agent-name>/`. Its `do
 | `frontend-engineer` | Inés | sonnet | Pages and components in `public/` |
 | `netlify-engineer` | Otis | sonnet | `netlify.toml`, functions config, Blobs, env vars, deploys |
 | `qa-engineer` | Prue | sonnet | Tests, accessibility checks, CI, definition of done |
+| `supabase-auth-engineer` | Mira | opus | Supabase Auth sign-in (email + password, Google, password reset), the `profiles` table with RLS, and the role gate every console function runs |
 
 ## How the team works
 - **Start with the orchestrator.** Run `claude --agent orchestrator` to make it the main thread, or ask the main session to "use the orchestrator agent" for a goal. The orchestrator plans the work and delegates it to experts.
 - **The orchestrator runs experts in parallel.** Tasks that do not depend on each other start in the same turn, as several subagent calls at once, and each gets its own set of files so they cannot conflict. Dependent tasks run in sequence, and the orchestrator passes each result into the next expert's prompt.
 - **Agents hand work to each other through the orchestrator.** Experts cannot start other agents (`disallowedTools: Agent`). Every expert finishes with a HANDOFF block (status, summary, changed files, how it was verified, needs from others, risks). The orchestrator reads `Needs from others` and delegates those requests. The format is in `.claude/skills/orchestration-and-handoffs/SKILL.md`.
-- **Review gates:** security-expert reviews auth, secrets, Claude/GitHub functions and the path allow-list; qa-engineer verifies before anything is called done; Wren reviews user-facing flows for accessibility.
+- **Review gates:** security-expert reviews auth (including all of Mira's work), secrets, Claude/GitHub functions and the path allow-list; qa-engineer verifies before anything is called done; Wren reviews user-facing flows for accessibility.
 - **Escalate to the project lead** anything that changes D1–D5, spends money, changes credentials, deletes data or rewrites git history.
 
 ## Rules for every session
