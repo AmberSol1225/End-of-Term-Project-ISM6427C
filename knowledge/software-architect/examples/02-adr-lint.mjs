@@ -35,7 +35,7 @@ export function lintAdr(fileName, text, allNumbers = new Set()) {
 }
 
 export function lintDir(dir) {
-  const files = readdirSync(dir).filter((f) => f.endsWith(".md")).sort();
+  const files = readdirSync(dir).filter((f) => f.endsWith(".md") && f !== "README.md").sort();   // README.md is the index, not an ADR
   const nums = files.map((f) => f.slice(0, 4));
   const all = new Set(nums);
   const out = {};

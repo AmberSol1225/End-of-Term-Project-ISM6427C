@@ -7,6 +7,10 @@ import { validateClaims } from "./claims.mjs";
 // Asymmetric algorithms only. HS256 (shared secret) is "not recommended for production" in
 // the Supabase signing-keys guide, and allowing it here would invite algorithm confusion.
 const ALGORITHMS = ["ES256", "RS256"];
+// Failures of the key lookup itself (timeout, non-200 from the JWKS URL, network error, unusable key set)
+// say nothing about the token. They are "verification unavailable" (503 auth_unavailable), not "bad token" (401).
+// A token that merely names an unknown kid is ERR_JWKS_NO_MATCHING_KEY and stays a 401.
+const INFRA_CODES = new Set(["ERR_JWKS_TIMEOUT", "ERR_JOSE_GENERIC", "ERR_JWKS_INVALID"]);
 const MAX_TOKEN_LENGTH = 4096;                                         // same cap as the Bearer header regex
 
 export function createVerifier({ supabaseUrl, keyResolver, jwksOptions = {}, clockSkewSeconds = 5 }) {
@@ -33,7 +37,8 @@ export function createVerifier({ supabaseUrl, keyResolver, jwksOptions = {}, clo
     } catch (e) {
       // e.code is a jose error code such as ERR_JWT_EXPIRED or ERR_JWS_SIGNATURE_VERIFICATION_FAILED.
       // It is safe to log. The token and the error message are not (the message can echo claims).
-      return { ok: false, code: e?.code ?? "verify_failed" };
+      if (!e?.code || INFRA_CODES.has(e.code)) return { ok: false, infra: true, code: e?.code ?? "jwks_unreachable" };
+      return { ok: false, code: e.code };
     }
   };
 }

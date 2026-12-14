@@ -11,6 +11,9 @@ export function decideRole(claims, profile, allowed = CONSOLE_ROLES) {
   if (profile.id !== claims.sub) return { ok: false, status: 403, code: "profile_mismatch" }; // RLS should make this impossible; do not trust it blindly
   if (typeof profile.role !== "string" || !KNOWN_ROLES.includes(profile.role)) return { ok: false, status: 403, code: "forbidden_role" };
   if (!allowed.includes(profile.role)) return { ok: false, status: 403, code: "forbidden_role" };
+  // Step-up: console roles must have signed in with MFA (TOTP). Supabase puts aal2 in the token only after
+  // the second factor, and a Google-only admin has aal1 until they enrol TOTP. Docs: security-supabase-auth R13, D-c.
+  if (CONSOLE_ROLES.includes(profile.role) && claims.aal !== "aal2") return { ok: false, status: 403, code: "mfa_required" };
   // email comes from the verified claims. The role comes ONLY from the profile row, never from
   // claims.user_metadata (the user can edit it) or claims.app_metadata.
   return { ok: true, user: { id: claims.sub, email: claims.email ?? null, role: profile.role } };
@@ -25,7 +28,7 @@ export async function requireRole(req, allowed, { verify, fetchProfile, timeoutM
   if (!m) return { ok: false, status: 401, code: "auth_required" };
   const token = m[1];
   const v = await verify(token);
-  if (!v.ok) return { ok: false, status: 401, code: "auth_invalid", detail: v.code };
+  if (!v.ok) return v.infra ? { ok: false, status: 503, code: "auth_unavailable", detail: v.code } : { ok: false, status: 401, code: "auth_invalid", detail: v.code };
   let profile;
   try { profile = await withTimeout(fetchProfile(token, v.claims.sub), timeoutMs); }
   catch { return { ok: false, status: 503, code: "auth_unavailable" }; }

@@ -25,8 +25,10 @@ Sources (read 2026-12-14):
 |---|---|---|
 | `ANTHROPIC_API_KEY` | chat and job functions | Set a spend limit in the Claude Console as well |
 | `GITHUB_TOKEN` | approve function | Fine-grained token: this repo only, Contents read/write (D4) |
-| `CONSOLE_PASSWORD_HASH` | login function | scrypt string, see the security-expert examples |
-| `SESSION_SECRET` | session helpers | 32+ random bytes |
+| `CONSOLE_PASSWORD_HASH` | (removed) | Removed by ADR 0009 (Supabase Auth replaces the password gate). Do not create it |
+| `SESSION_SECRET` | (removed) | Removed by ADR 0009 (no own session cookie any more). Do not create it |
+| `SUPABASE_URL` | `/api/config`, role gate | Public project URL, **not a secret** (it ships to the browser). Set it so functions can verify tokens |
+| `SUPABASE_PUBLISHABLE_KEY` | `/api/config`, role gate | Public `sb_publishable_...` key, **not a secret** (RLS protects the data). Never put `sb_secret_` or `service_role` keys in Netlify |
 | `INTERNAL_SECRET` | background-job trigger | Lets one function call another |
 | `MEALDB_API_KEY` | mealdb client | Optional: the supporter key. Falls back to the test key `1` |
 

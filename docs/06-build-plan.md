@@ -36,7 +36,7 @@ Wave D:                    P9 hardening & release
 ## P0. Contracts, decisions and the team
 
 - **Goal:** every contract the builders need is accepted, and the team has an owner for auth.
-- **Owners:** software-architect (ADRs, contracts). Security-expert reviews ADR 0010 and writes `docs/security-supabase-auth.md`. Meta-agent creates the **`supabase-auth-engineer`** agent and its skill, retires or rewrites the `console-auth` skill, and updates `proposal-guardrails` (hard-deny `public/vendor/**`, secret pattern `sb_secret_`), `secrets-and-least-privilege`, `netlify-deploy-and-config` and the roster docs. The project lead accepts ADRs and decides open questions.
+- **Owners:** software-architect (ADRs, contracts). Security-expert reviews ADR 0010 and writes `docs/security-supabase-auth.md`. Meta-agent creates the **`supabase-auth-engineer`** agent and its skill, retires or rewrites the `console-auth` skill, and updates `proposal-guardrails` (secret pattern `sb_secret_`; hard-deny additions `public/vendor/**`, `public/js/auth.js`, `public/sw.js`, `public/console/**`, `public/auth/**` are proposed, awaiting project lead; CLAUDE.md is the source of truth until then), `secrets-and-least-privilege`, `netlify-deploy-and-config` and the roster docs. The project lead accepts ADRs and decides open questions.
 - **Files:** `docs/adr/**`, `docs/03-architecture.md`, `docs/06-build-plan.md` (architect); `docs/04-agent-console-and-security.md`, `docs/security-supabase-auth.md` (security-expert); `.claude/**`, `knowledge/**`, `docs/agent-brains.md`, `docs/agent-console-and-security.md` (meta-agent); `CLAUDE.md` (lead, from the text the architect returned).
 - **Done when:** ADRs 0006, 0008 and 0010 are accepted, or changed and accepted. The lead has picked an ADR 0007 option. `knowledge/software-architect/examples/api-contract.json` and the `architecture-and-adrs` route table match `docs/03` §3.5. The contract drift check and the ADR lint pass. The `supabase-auth-engineer` agent exists with `disallowedTools: Agent`. CLAUDE.md has D5 and the new browser and secrets rules.
 
@@ -87,7 +87,7 @@ Wave D:                    P9 hardening & release
 
 - **Goal:** a user can browse restaurants, open a recipe, save it for offline use and install the app.
 - **Owners:** frontend-engineer (Inés: pages and views) and mobile-pwa-expert (Kai: manifest, `sw.js`, install UI), reviewed by Wren (accessibility).
-- **Files:** `public/index.html`, `public/css/app.css`, `public/js/app.js`, `router.js`, `api.js`, `public/js/views/{restaurants,restaurant,recipe,saved}.js` (Inés); `public/manifest.webmanifest`, `public/sw.js`, `public/icons/**`, `public/offline.html` (Kai); `docs/02-pwa-installability.md` (Kai adds rows: `/api/me` and `/auth/*.html` never cached, `/api/config` allowed).
+- **Files:** `public/index.html`, `public/css/app.css`, `public/js/app.js`, `router.js`, `api.js`, `public/js/views/{restaurants,restaurant,recipe,saved}.js` (Inés); `public/manifest.webmanifest`, `public/sw.js`, `public/icons/**`, `public/offline.html` (Kai); `docs/02-pwa-installability.md` (Kai adds rows: `/api/me`, `/api/config` and `/auth/*.html` never cached).
 - **Done when:** the Playwright phone-viewport flows pass online and offline. There are no axe violations. The service worker never caches `/api/me`, `/auth/*`, console routes or `*.supabase.co`. A "Sign in" link goes to `/auth/login.html`. The public pages load no supabase-js.
 
 ## P6. Auth (Supabase)
@@ -107,7 +107,7 @@ Wave D:                    P9 hardening & release
 - **Goal:** chat, jobs, proposals and Approve-to-commit, all behind `requireRole`.
 - **Owners:** agent-console-engineer (Dax), reviewed by security-expert (`pathPolicy`, approve, GitHub, Claude) and qa-engineer.
 - **Files:** `netlify/functions/{agents,agent-chat,agent-jobs,agent-job-run,job-status,proposal,proposal-approve,proposal-reject}.mts`, `netlify/lib/{pathPolicy,github,blobs,claude}.ts`, `tests/unit/console*`, `tests/unit/pathPolicy*`, `tests/fixtures/{claude,github}/**`. Until P6 lands, Dax imports `requireRole` from a stub with ADR 0010's signature. The stub is **not** merged to `main`, and P6 owns the real `netlify/lib/auth.ts`.
-- **Done when:** every console route returns 401 or 403 without a valid console role (tested per route). Jobs store `createdBy` and proposals `decidedBy`. The approve tests from `docs/05` pass (allow-list, hard-deny including `public/vendor/**`, secret scan including `sb_secret_`, `baseSha` conflict, approve-once, daily cap). ADR 0006's HMAC tests pass.
+- **Done when:** every console route returns 401 or 403 without a valid console role (tested per route). Jobs store `createdBy` and proposals `decidedBy`. The approve tests from `docs/05` pass (allow-list, hard-deny per CLAUDE.md, plus the proposed `public/vendor/**`, `public/js/auth.js`, `public/sw.js`, `public/console/**`, `public/auth/**` once the lead confirms them, secret scan including `sb_secret_`, `baseSha` conflict, approve-once, daily cap). ADR 0006's HMAC tests pass.
 
 ## P8. Agent Console front end
 
