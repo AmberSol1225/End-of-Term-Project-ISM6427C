@@ -7,7 +7,7 @@ A mobile-first Progressive Web App on Netlify: pick a South Florida restaurant, 
 - **D2** Approve in the Agent Console commits **straight to `main`** (production deploy).
 - **D3** Netlify **Free plan** for now: no env-var scopes, approvals capped at 10/day. (Console sign-in is Supabase Auth, D5; the own password gate is superseded.)
 - **D4** GitHub access through a **fine-grained personal access token**: this repository only, Contents read/write.
-- **D5** (2026-12-14) Sign-in uses **Supabase Auth** (email + password, forgot password, "Continue with Google"), replacing our own console password gate. Only the Supabase project URL and **publishable** key are used, never the secret or `service_role` key. Roles live in `public.profiles` (default `user`); only `super_admin` and `admin` may open the Agents page, chat or Approve, and every Netlify Function checks the Bearer token and the role on every request. See ADR 0009 and `docs/security-supabase-auth.md`.
+- **D5** (2026-12-14) Sign-in uses **Supabase Auth** (email + password, forgot password, "Continue with Google"), replacing our own console password gate. Only the Supabase project URL and **publishable** key are used, never the secret or `service_role` key. Roles live in `public.profiles` (default `user`); only `super_admin` may open the Agents page, chat or Approve (project lead, 2026-12-14; `admin` is a known role with no console access), and every Netlify Function checks the Bearer token and the role on every request. See ADR 0009 and `docs/security-supabase-auth.md`.
 
 Do not change D1–D5 without the project lead.
 
