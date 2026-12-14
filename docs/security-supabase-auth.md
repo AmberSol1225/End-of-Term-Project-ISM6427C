@@ -219,26 +219,102 @@ Supabase documents this check: sign-out deletes the session row, so check that "
 
 A secret key "bypasses Row Level Security", and on the Free plan (D3) every Netlify env var reaches every build. "A project doesn't need any secret keys if nothing uses them" (same page). Disable the legacy `anon`/`service_role` JWT keys once the publishable key works; they stay valid until disabled.
 
-### 3.4 Promoting the first super_admin (lead only, SQL editor)
+### 3.4 Making yourself super_admin (lead only, Supabase SQL editor)
 
-1. Get invited, or sign up while sign-up is briefly on (D-e). Confirm the email, then enrol TOTP in the app (D-c).
-2. Look first, and expect exactly one row with `email_confirmed_at` set. Someone may have pre-registered your address unconfirmed; never promote by email alone.
-   ```sql
-   select u.id, u.email, u.email_confirmed_at, u.last_sign_in_at, p.role
-   from auth.users u join public.profiles p on p.id = u.id
-   where lower(u.email) = lower('YOUR-EMAIL-HERE');
-   ```
-3. Promote **by id**, with the confirmation re-checked in the same statement:
-   ```sql
-   update public.profiles p
-   set role = 'super_admin'
-   from auth.users u
-   where p.id = u.id
-     and u.id = 'PASTE-UUID-HERE'
-     and u.email_confirmed_at is not null;
-   ```
-   Expect `UPDATE 1`. `UPDATE 0` means a wrong id or an unconfirmed email: stop. Ivo's file has a shorter form without the confirmation check; use this one.
-4. Demote: `update public.profiles set role = 'user' where id = '…';`. This takes effect on the next request. Audit: `select id, role from public.profiles where role <> 'user';`
+You run three short queries in **Supabase Dashboard → SQL Editor**. In each one, **change only the email address between the quotes, and keep the quotes**: `'you@example.com'` becomes `'jane@school.edu'`, not `jane@school.edu` and not `'<jane@school.edu>'`. Change nothing else. Run each query on its own (paste it into an empty editor, press **Run**).
+
+**Before you start**
+1. Sign up in the app (or get invited, D-e) and click the link in the confirmation email.
+2. Sign in to the app yourself, with your own password or Google, and set up the authenticator app (TOTP, D-c). If your own password does not work, or the app says an authenticator is already set up and you did not do it, **stop** and tell security-expert: someone may have registered your address before you.
+
+**Step 1. Look up your account** (changes nothing)
+```sql
+select u.id, u.email, u.email_confirmed_at, u.last_sign_in_at, p.role
+from auth.users u
+left join public.profiles p on p.id = u.id
+where lower(u.email) = lower('you@example.com');
+```
+| What you see | What it means | What to do |
+|---|---|---|
+| **One row**, `email_confirmed_at` has a date, `last_sign_in_at` is a few minutes ago (your sign-in), `role` is `user` | Good | Go to step 2 |
+| One row, `role` is empty (`NULL`) | Your account has no profile row (it existed before §3.1 was run) | Run the fix below, then step 1 again |
+| One row, `email_confirmed_at` is empty (`NULL`) | The email was never confirmed | Click the link in the confirmation email, or confirm it in **Authentication → Users** (open the user, confirm the email). Then step 1 again |
+| One row, but `last_sign_in_at` is not your recent sign-in | Someone else may be using this account | Stop and tell security-expert |
+| **No rows** | The address is mistyped, or still `you@example.com` | Check the spelling, then run again |
+| **Two or more rows** | More than one account uses this address | Stop and tell security-expert. Step 2 will refuse to run (it changes nothing) |
+
+Fix for a missing profile (safe to run more than once; it only adds missing `user` rows):
+```sql
+insert into public.profiles (id) select id from auth.users on conflict (id) do nothing;
+```
+
+**Step 2. Promote** (change only the email; it appears once)
+```sql
+with target as (
+  select 'you@example.com'::text as email   -- change only this address, keep the quotes
+),
+matches as (
+  select u.id, u.email, u.email_confirmed_at
+  from auth.users u, target t
+  where lower(u.email) = lower(t.email)
+)
+update public.profiles p
+set role = 'super_admin'
+from matches m
+where p.id = m.id
+  and m.email_confirmed_at is not null      -- only a confirmed address
+  and (select count(*) from matches) = 1    -- only if exactly one account has this address
+returning p.id, m.email, p.role;
+```
+| What you see | What it means |
+|---|---|
+| **One row**: your id, your email, `super_admin` | Done. (In `psql` this shows as `UPDATE 1`.) |
+| **"Success. No rows returned"** (or `UPDATE 0` in `psql`) | Nothing changed. One of: the email is still `you@example.com` or mistyped; the email is not confirmed; there is no profile row; two accounts share the address. Go back to step 1, which shows which one. |
+| An error | Nothing changed. Check that you kept the quotes and changed nothing else. |
+
+Re-running step 2 is harmless: it shows the same one row.
+
+**Step 3. Check who has a role** (do this now, and again any time you change a role)
+```sql
+select p.id, u.email, p.role
+from public.profiles p
+join auth.users u on u.id = p.id
+where p.role <> 'user'
+order by p.role, u.email;
+```
+Expect exactly the people you meant to promote, today just you. Anyone else here can open the Agent Console: demote them at once (below) and tell security-expert.
+
+**Demote someone** (takes effect on their next request; the app reads the role every time)
+```sql
+with target as (
+  select 'someone@example.com'::text as email   -- change only this address, keep the quotes
+),
+matches as (
+  select u.id from auth.users u, target t where lower(u.email) = lower(t.email)
+)
+update public.profiles p
+set role = 'user'
+from matches m
+where p.id = m.id
+  and (select count(*) from matches) = 1
+returning p.id, p.role;
+```
+One row with `user` means done; no rows means the address matched no account, or more than one (use the id-based form below). Then run step 3 again.
+
+**Alternative: by id.** Use this only if step 1 showed two rows and security-expert has told you which one is yours, or you prefer ids. **You must replace `PASTE-UUID-HERE` with the real id copied from the `id` column of step 1** (it looks like `3f2b8c1e-…`, 36 characters). Left as it is, the statement fails with `invalid input syntax for type uuid` and changes nothing.
+```sql
+update public.profiles p
+set role = 'super_admin'                      -- or 'user' to demote
+from auth.users u
+where p.id = u.id
+  and u.id = 'PASTE-UUID-HERE'                -- REPLACE with the real id from step 1, keep the quotes
+  and u.email_confirmed_at is not null
+returning p.id, u.email, p.role;
+```
+
+**Why the email form is safe enough.** My earlier rule was "never promote by email alone", because an attacker can register your address without confirming it. Step 2 refuses an unconfirmed address and refuses if more than one account has the address, in the same statement, and shows the row it changed. Supabase normally keeps one account per address (it links Google and email sign-ins with the same address to one user: `knowledge/supabase-auth-engineer/docs/04`), but whether the real `auth.users` can ever hold two rows for one address (for example different letter case, or SSO users) is **unverified**, so the count check stays. What no SQL can check is whether *you* confirmed the address and set the password; that is why "Before you start" asks you to sign in and set up TOTP yourself first. Ivo's SQL file has a shorter id-only form without these checks; use this section.
+
+Tested on 2026-12-14 against `sql/01-profiles.sql` in a throwaway local PostgreSQL 16 with the auth stub (16 cases: placeholder left in, step 1 lookup, missing profile and the fix, unconfirmed, two accounts with one address in different case, mixed-case input, re-run, audit, demote, id form with the placeholder and with a real id; the earlier form without the count check promoted both duplicate rows). Not run on a real Supabase project; the exact wording the SQL editor shows for zero rows is unverified.
 
 ## 4. Environment variables after the change
 
