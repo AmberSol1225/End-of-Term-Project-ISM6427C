@@ -24,6 +24,7 @@ async function listResponse(req: Request, context: Context): Promise<Response> {
     slug: r.slug,
     name: r.name,
     city: r.city,
+    county: r.county,
     cuisine: r.cuisine,
     neighborhood: r.neighborhood,
     image: r.image,

@@ -18,7 +18,7 @@
         {
           "name": "Ropa Vieja", "nameLang": "es", "rank": 1, "type": "Beef",
           "keyIngredients": ["beef", "tomato", "bell pepper", "onion"],
-          "idMeal": null, "match": 0.16,
+          "idMeal": null, "match": 0.17,
           "sources": [
             { "url": "https://www.timeout.com/miami/restaurants/best-cuban-restaurants-in-miami", "checked": "2026-12-14" },
             { "url": "https://www.foursquare.com/versaill7110047?tipsPage=2", "checked": "2026-12-14" }
@@ -27,7 +27,7 @@
         {
           "name": "Croquetas", "nameLang": "es", "rank": 2, "type": "Starter",
           "keyIngredients": ["ham", "milk", "egg", "breadcrumbs"],
-          "idMeal": null, "match": 0.29,
+          "idMeal": null, "match": 0.28,
           "sources": [
             { "url": "https://www.wikipedia.org/wiki/Versailles_Restaurant", "checked": "2026-12-14" },
             { "url": "https://theculturetrip.com/north-america/usa/florida/miami/little-havana/articles/versailles-the-most-famous-cuban-restaurant-in-little-havana", "checked": "2026-12-14" }
@@ -50,7 +50,7 @@
         {
           "name": "Birria Tacos", "nameLang": "es", "rank": 1, "type": "Beef",
           "keyIngredients": ["beef brisket", "guajillo chili", "ancho chili", "oregano"],
-          "idMeal": null, "match": 0.36,
+          "idMeal": null, "match": 0.37,
           "sources": [
             { "url": "https://www.miamiandbeaches.com/restaurants/top-taco-places-in-miami", "checked": "2026-12-14" },
             { "url": "https://www.miaminewtimes.com/?p=40480709", "checked": "2026-12-14" }
@@ -59,7 +59,7 @@
         {
           "name": "Baja Fish Tacos", "rank": 2, "type": "Seafood",
           "keyIngredients": ["white fish", "flour tortilla", "lime", "cabbage"],
-          "idMeal": "52819", "match": 0.57,
+          "idMeal": "52819", "match": 0.58,
           "sources": [
             { "url": "https://www.miamiandbeaches.com/restaurants/top-taco-places-in-miami", "checked": "2026-12-14" }
           ]
@@ -91,7 +91,7 @@
         {
           "name": "Gambas al Ajillo", "nameLang": "es", "rank": 2, "type": "Seafood",
           "keyIngredients": ["shrimp", "olive oil", "garlic"],
-          "idMeal": "53144", "match": 0.87,
+          "idMeal": "53144", "match": 0.89,
           "sources": [
             { "url": "https://www.miaminewtimes.com/?p=40417345", "checked": "2026-12-14" },
             { "url": "https://casajuancho.com/menu", "checked": "2026-12-14" }
@@ -152,7 +152,7 @@
         {
           "name": "Oxtail", "rank": 2, "type": "Beef",
           "keyIngredients": ["oxtail", "butter beans", "scotch bonnet", "thyme"],
-          "idMeal": "52943", "match": 0.53,
+          "idMeal": "52943", "match": 0.56,
           "sources": [
             { "url": "https://soulofamerica.com/us-cities/fort-lauderdale/ftl-restaurants/jerk-machine-lauderhill/", "checked": "2026-12-14" }
           ]
@@ -183,7 +183,7 @@
         {
           "name": "Oxtail", "rank": 2, "type": "Beef",
           "keyIngredients": ["oxtail", "butter beans", "scotch bonnet", "thyme"],
-          "idMeal": null, "match": 0.33,
+          "idMeal": null, "match": 0.36,
           "sources": [
             { "url": "https://wanderlog.com/place/details/1523880/fiwe", "checked": "2026-12-14" }
           ]
@@ -191,7 +191,7 @@
         {
           "name": "Goat Curry", "rank": 3, "type": "Goat",
           "keyIngredients": ["goat", "curry powder", "scotch bonnet", "thyme"],
-          "idMeal": "53354", "match": 0.5,
+          "idMeal": "53354", "match": 0.52,
           "sources": [
             { "url": "https://wanderlog.com/place/details/1523880/fiwe", "checked": "2026-12-14" }
           ]

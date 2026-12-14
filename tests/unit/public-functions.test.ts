@@ -91,6 +91,8 @@ describe("/api/restaurants", () => {
     const b = await res.json();
     expect(b.restaurants).toHaveLength(3);
     expect(b.restaurants[0]).toMatchObject({ slug: "test-jerk-miami", dishCount: 2, neighborhood: "Little Haiti", image: null });
+    expect(b.restaurants.map((r: { county: string | null }) => r.county).sort()).toEqual(["Miami-Dade", "Miami-Dade", "Palm Beach"]);
+    for (const r of b.restaurants) expect(r).not.toHaveProperty("lat");
     expect(calls).toHaveLength(0);
   });
   it("geo sort is opt-in, uses context.geo, and is not publicly cached", async () => {

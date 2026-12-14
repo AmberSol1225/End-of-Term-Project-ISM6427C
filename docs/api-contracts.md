@@ -6,13 +6,13 @@ What the browser may call. Everything is same-origin `/api/*` (CLAUDE.md). Error
 
 | Route | Response |
 |---|---|
-| `GET /api/restaurants` (`?sort=nearby` opt-in) | `{restaurants:[{slug,name,city,cuisine,neighborhood,image,dishCount,distanceKm}], sortedBy}` |
+| `GET /api/restaurants` (`?sort=nearby` opt-in) | `{restaurants:[{slug,name,city,county,cuisine,neighborhood,image,dishCount,distanceKm}], sortedBy}`. `county` is a string or `null`. The list has no lat/lng; `distanceKm` is `null` unless `?sort=nearby` and the visitor's location is known. |
 | `GET /api/restaurants/:slug` | `{restaurant, dishes:[{rank,name,nameLang,type,idMeal,match:{score,label},completeness,thumb,sources}], attribution, disclaimer}` |
 | `GET /api/meal/:id` | `{id,name,area,category,image,imageMedium,imageSmall,youtube,source,tags,ingredients,steps,completeness,mealUrl,attribution,attributionUrl}` |
 | `GET /api/search?q=` | `{meals:[{id,name,image}], attribution}` |
 | `GET /api/today?days=N` | `{date,timezone,method,attribution,pick:P,upcoming:[{date,pick:P}]}` with `P = {dish,restaurant,meal,scores,reasons}` |
 
-"Today's pick" is a deterministic daily rotation (America/New_York), not popularity: TheMealDB has no popularity data. Never label it "trending" or "popular".
+"Today's pick" is a weighted, seeded daily draw (America/New_York): weight = 1/sqrt(rank) x match^2 over dishes with an idMeal and match >= 0.50 (Close match and Similar dish), and the same dish is never picked two days running (compared with yesterday's actual pick, walked forward from 2026-01-01; a failed recipe lookup that falls through to the next candidate is the only exception). Not popularity: TheMealDB has no popularity data. Never label it "trending" or "popular".
 
 ## Auth routes (Mira, `netlify/functions/config.mts`, `me.mts`)
 
