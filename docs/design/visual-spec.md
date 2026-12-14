@@ -8,7 +8,7 @@ Flows, states and copy belong to Wren; HTML belongs to Ines.
 2. Content (cards, lists, recipe steps, diffs) is opaque. No glass behind reading text.
 3. Text on glass is `--text` only (never `--text-secondary`), and every glass has an opaque fallback.
 4. Legibility beats effect. If a pair is below AA, raise opacity.
-5. No Apple fonts, SF Symbols or Apple artwork. Font stack is `system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif`, so iPhones show their own system font without us shipping it. Icons: Lucide (MIT), 24px grid, `currentColor`.
+5. No Apple fonts, SF Symbols or Apple artwork. Font stack is `system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif` (`-apple-system` left out per CLAUDE.md; `system-ui` already resolves to each platform's own font, and we ship no font files). Icons: Lucide (MIT), 24px grid, `currentColor`.
 
 Sources: Apple HIG Materials, Color, Typography, Tab bars (see `knowledge/ui-designer-apple-liquid-glass/docs/01` to `04`, each with its URL); WCAG 2.2 SC 1.4.3, 1.4.11, 2.4.11, 2.5.8.
 

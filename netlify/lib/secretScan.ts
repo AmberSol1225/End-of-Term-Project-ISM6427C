@@ -58,8 +58,14 @@ const RULES: Rule[] = [
     check: (m, text) => {
       const before = text.slice(Math.max(0, m.index - 8), m.index).toLowerCase();
       if (before.endsWith("base64,")) return null; // data: URIs (images, fonts)
-      if (/sha(?:256|384|512)-$/.test(before)) return null; // Subresource Integrity hashes
+      // The token class includes "-" and "_", so a known prefix is part of the match itself.
+      if (/^sha(?:256|384|512)-/i.test(m[0])) return null; // Subresource Integrity hashes
+      if (m[0].startsWith("sb_publishable_")) return null; // public by design (D5)
       const token = m[0].replace(/=+$/, "");
+      // Slugs, repo names and URL paths are words joined by / - _ (e.g. Owner/End-of-Term-Project-X).
+      // A random token has a long run without separators; require one of at least 20 chars.
+      const longestRun = Math.max(...token.split(/[/+_-]/).map((s) => s.length));
+      if (longestRun < 20) return null;
       return looksRandom(token, 40) && entropy(token) >= 4.5 ? "high_entropy_token" : null;
     },
   },

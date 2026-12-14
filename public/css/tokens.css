@@ -7,7 +7,7 @@
   color-scheme: light dark;
 
   /* Type: system stack, nothing bundled. Sources: HIG Typography, knowledge doc 03. */
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --font-sans: system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "Roboto Mono", Consolas, "DejaVu Sans Mono", monospace;
   --type-large-title: 2.125rem;  /* 34px */
   --type-title1: 1.75rem;        /* 28px */

@@ -67,6 +67,9 @@ describe("scanForSecrets: high-entropy values", () => {
   it("flags a long random token with no keyword nearby", () => {
     expect(patterns(`see ${random40}Zz9 for details`)).toEqual(["high_entropy_token"]);
   });
+  it("still flags a random token inside a URL path (e.g. a webhook URL)", () => {
+    expect(patterns("https://hooks.example.com/services/T0000/B0000/q8ZpL2vX9rT4mN7bK1cF6hJ3sD0gW5yE8u")).toEqual(["high_entropy_token"]);
+  });
   it("reports a specific key once, not again as a generic high-entropy hit", () => {
     const key = join("sk-", "ant-", "api03-", "Ab3dEf6hIj9kLmNoPqRsTuVwXyZ0123456789");
     expect(patterns(`apiKey = "${key}"`)).toEqual(["anthropic_key"]);
@@ -98,6 +101,10 @@ describe("scanForSecrets: no false positives on normal project content", () => {
     ["a CSS custom property", ":root { --glass-background-blur-radius-large-2x: 24px; }"],
     ["a password field in HTML", '<input type="password" autocomplete="current-password" id="password">'],
     ["a token variable with a short value", 'const token = "abc123";'],
+    // Regressions found by scanning the real repo (2026-12-14):
+    ["a GitHub repo slug", "`GITHUB_REPO` = `ExampleOwner1225/End-of-Term-Project-ISM6427C`"],
+    ["a link to a GitHub repo", '<a href="https://github.com/ExampleOwner1225/End-of-Term-Project-ISM6427C">Project</a>'],
+    ["a forum URL slug", "https://www.reddit.com/r/PWA/comments/1jy8re9/pwabuilder_vs_capacitor_push_notification_support/"],
   ];
   for (const [label, text] of clean) {
     it(`does not flag ${label}`, () => {
