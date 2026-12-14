@@ -18,6 +18,8 @@ skills:
   - agent-evals
   - proposal-guardrails
   - console-auth
+  - supabase-auth
+  - supabase-rls-and-roles
   - secrets-and-least-privilege
   - pwa-installability
   - service-worker-offline

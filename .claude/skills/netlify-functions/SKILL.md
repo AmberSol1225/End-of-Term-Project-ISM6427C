@@ -49,7 +49,7 @@ export const config: Config = {
 Return `new Response(readableStream, { headers: { "content-type": "text/event-stream" } })`. Still capped at 60 s, so set your own deadline at about 50 s (see `claude-api`).
 
 ## Rate limiting (all plans)
-`config.rateLimit = { windowSize, windowLimit, aggregateBy: ["ip","domain"], action?: "rate_limit" | "rewrite", to? }` → 429 when exceeded. Enforcement can lag about 10 s, so add Blobs counters where it matters (login, approvals, Claude spend).
+`config.rateLimit = { windowSize, windowLimit, aggregateBy: ["ip","domain"], action?: "rate_limit" | "rewrite", to? }` → 429 when exceeded. Enforcement can lag about 10 s, so add Blobs counters where it matters (approvals, Claude spend).
 
 ## Env vars
 `process.env.NAME` only, set in the Netlify UI. Variables defined only in `netlify.toml` are not visible to functions. Never log them (see `secrets-and-least-privilege`).

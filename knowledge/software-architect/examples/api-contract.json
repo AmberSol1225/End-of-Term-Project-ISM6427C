@@ -6,15 +6,15 @@
     { "path": "/api/meal/:id", "method": "GET", "auth": "none", "status": "accepted", "response": "normalised meal (themealdb-api skill)" },
     { "path": "/api/search", "method": "GET", "auth": "none", "status": "accepted", "query": ["q"], "response": "{meals:[{id,name,image}]}" },
     { "path": "/api/recipes", "method": "GET", "auth": "none", "status": "proposed", "adr": "0005", "query": ["i"], "response": "{meals:[{id,name,image}]}" },
-    { "path": "/api/login", "method": "POST", "auth": "none", "status": "accepted", "response": "204 + cookie" },
-    { "path": "/api/logout", "method": "POST", "auth": "session", "status": "accepted", "response": "204" },
-    { "path": "/api/agents", "method": "GET", "auth": "session", "status": "accepted", "response": "agents.json" },
-    { "path": "/api/agents/:slug/chat", "method": "POST", "auth": "session", "status": "accepted", "response": "text/event-stream" },
-    { "path": "/api/agents/:slug/jobs", "method": "POST", "auth": "session", "status": "accepted", "response": "{jobId}" },
-    { "path": "/api/jobs/:id", "method": "GET", "auth": "session", "status": "accepted", "response": "job state" },
-    { "path": "/api/proposals/:id", "method": "GET", "auth": "session", "status": "accepted", "response": "proposal + diff inputs" },
-    { "path": "/api/proposals/:id/approve", "method": "POST", "auth": "session", "status": "accepted", "response": "{status, commitSha?, commitUrl?}" },
-    { "path": "/api/proposals/:id/reject", "method": "POST", "auth": "session", "status": "accepted", "response": "{status}" }
+    { "path": "/api/config", "method": "GET", "auth": "none", "status": "proposed", "adr": "0010", "response": "{supabaseUrl, publishableKey}" },
+    { "path": "/api/me", "method": "GET", "auth": "user", "status": "proposed", "adr": "0010", "response": "{id, email, role}" },
+    { "path": "/api/agents", "method": "GET", "auth": "console", "status": "accepted", "response": "agents.json" },
+    { "path": "/api/agents/:slug/chat", "method": "POST", "auth": "console", "status": "accepted", "response": "text/event-stream" },
+    { "path": "/api/agents/:slug/jobs", "method": "POST", "auth": "console", "status": "accepted", "response": "{jobId}" },
+    { "path": "/api/jobs/:id", "method": "GET", "auth": "console", "status": "accepted", "response": "job state" },
+    { "path": "/api/proposals/:id", "method": "GET", "auth": "console", "status": "accepted", "response": "proposal + diff inputs" },
+    { "path": "/api/proposals/:id/approve", "method": "POST", "auth": "console", "status": "accepted", "response": "{status, commitSha?, commitUrl?}" },
+    { "path": "/api/proposals/:id/reject", "method": "POST", "auth": "console", "status": "accepted", "response": "{status}" }
   ],
   "error": "{error: plain message, code: snake_case} with the right HTTP status"
 }

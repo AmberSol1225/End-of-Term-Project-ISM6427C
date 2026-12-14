@@ -20,13 +20,14 @@ Background: `docs/04-agent-console-and-security.md` §4.6. Because of **decision
 - `.github/**`
 - `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`
 - `scripts/**`
+- `public/vendor/**` (the copied supabase-js bundle, ADR 0010)
 - `.env*`, any root dotfile, `public/_headers`, `public/_redirects`
 
 **Normalisation (reject on any hit):** absolute path; `..` segment; backslash; `%` encoding; empty or `.` segment; control characters; a path longer than 200 characters; a path that is a symlink or submodule in the tree.
 
 ## Content rules
 - At most 10 files per proposal; each at most 100 KB; UTF-8 text only (reject NUL bytes).
-- **Secret scan** (reject on match): `sk-ant-`, `github_pat_`, `ghp_`, `gho_`, `AKIA[0-9A-Z]{16}`, `-----BEGIN [A-Z ]*PRIVATE KEY-----`, `xox[baprs]-`, and any 40+ character high-entropy token next to `key`/`token`/`secret`.
+- **Secret scan** (reject on match): `sk-ant-`, `sb_secret_` (Supabase secret key), a legacy Supabase key JWT (an `eyJ...` token whose payload decodes to `"role":"service_role"`), `github_pat_`, `ghp_`, `gho_`, `AKIA[0-9A-Z]{16}`, `-----BEGIN [A-Z ]*PRIVATE KEY-----`, `xox[baprs]-`, and any 40+ character high-entropy token next to `key`/`token`/`secret`.
 - JSON files must parse. `data/restaurants.json` must also pass its schema test.
 - No `<script src=` pointing to another origin in `public/**` HTML (CSP would block it anyway; reject early).
 

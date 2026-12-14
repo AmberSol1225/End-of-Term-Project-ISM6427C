@@ -1,0 +1,9 @@
+{
+  "name": "supabase-auth-engineer-examples",
+  "private": true,
+  "type": "module",
+  "description": "Example-local install for the supabase-auth-engineer examples. Not the app's package.json.",
+  "dependencies": {
+    "jose": "6.3.1"
+  }
+}

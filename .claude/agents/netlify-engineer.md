@@ -9,6 +9,7 @@ skills:
   - netlify-blobs
   - netlify-deploy-and-config
   - long-running-agent-jobs
+  - supabase-auth
   - github-commit-pipeline
   - secrets-and-least-privilege
   - service-worker-offline
