@@ -1,0 +1,10 @@
+node_modules/
+public/vendor/
+.netlify/
+.env
+.env.*
+*.log
+test-results/
+playwright-report/
+coverage/
+.DS_Store

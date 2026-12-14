@@ -1,16 +1,66 @@
 # Netlify reads this file on every deploy. Settings here override the
 # Build settings in the Netlify dashboard, so an old dashboard build command
 # that points at scripts which do not exist no longer runs.
+#
+# Every script named in [build].command must exist in the repo and be committed.
+# Tests run in CI (GitHub Actions), not in the Netlify build (ADR 0007, option B).
+# Secrets are NOT set here: variables in netlify.toml never reach functions.
+# Set them in the Netlify UI (see README.md, "Environment variables").
 
 [build]
   publish = "public"
-  # No build step yet: the site is plain static files in public/.
-  command = "echo 'No build step: publishing public/'"
+  command = "node scripts/copy-vendor.mjs"
 
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  # Read at run time by functions (agent list from .claude/agents, restaurant data,
+  # and the knowledge notes the agent console lists). No generated files.
+  included_files = [
+    ".claude/agents/**",
+    "knowledge/*/docs/**",
+    "knowledge/*/examples/README.md",
+    "docs/agent-brains.md",
+    "data/**",
+  ]
+
+# Real pages, no catch-all redirect. /api/* routes come from each function's config.path.
+
+# CSP and friends apply to static pages. Function responses set their own headers.
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; img-src 'self' https://www.themealdb.com data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' https://www.themealdb.com data:; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://wezohsksnyhlfjonpqfd.supabase.co; form-action 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Content-Type-Options = "nosniff"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# Vendored supabase-js is rebuilt each deploy; revalidate rather than pin it.
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, must-revalidate"
+
+[[headers]]
+  for = "/auth/*"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/console/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Robots-Tag = "noindex"

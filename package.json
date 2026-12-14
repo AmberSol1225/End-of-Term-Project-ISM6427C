@@ -1,0 +1,29 @@
+{
+  "name": "themealdb-south-florida-pwa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mobile-first PWA: South Florida restaurants and home-cook versions of their signature dishes, using TheMealDB.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/copy-vendor.mjs",
+    "dev": "netlify dev --port 8888",
+    "test:unit": "vitest run",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "validate:data": "node scripts/validate-data.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@netlify/blobs": "^11.1.13",
+    "@netlify/functions": "^7.0.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "jose": "^6.3.1"
+  },
+  "devDependencies": {
+    "netlify-cli": "^27.29.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

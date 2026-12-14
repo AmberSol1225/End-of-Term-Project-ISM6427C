@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b7a75">
+  <title>Offline | SoFlo Plates</title>
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <style>
+    html { background: var(--bg, #f5f5f7); }
+    body {
+      margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+      padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+      font-family: var(--font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+      color: var(--label, #1d1d1f); background: var(--bg, #f5f5f7); line-height: 1.5;
+    }
+    main { max-width: 28rem; }
+    h1 { font-size: var(--text-largetitle, 2.125rem); margin: 0 0 12px; line-height: 1.15; }
+    p { font-size: var(--text-body, 1.0625rem); margin: 0 0 16px; color: var(--label-2, #4a4a4f); }
+    .btn {
+      display: inline-block; min-height: 44px; min-width: 44px; padding: 12px 20px; box-sizing: border-box;
+      border-radius: var(--radius-control, 14px); background: var(--accent, #0b7a75); color: #fff;
+      font: inherit; font-weight: 600; text-decoration: none;
+    }
+    .btn:focus-visible { outline: 3px solid var(--accent, #0b7a75); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>You're offline</h1>
+    <p>This page isn't saved on your phone yet. Recipes you saved for offline are still in the app, under Saved.</p>
+    <p><a class="btn" href="/">Open the app</a></p>
+  </main>
+</body>
+</html>

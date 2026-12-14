@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Validate restaurant data
+        run: npm run validate:data
+      - name: Unit and function tests
+        run: npm run test:unit
+      - name: Build
+        run: npm run build
+      - name: Secret scan (repo and build output)
+        run: |
+          set -u
+          # Real-looking values only (long tails), so docs that name the prefixes do not trip it.
+          PATTERNS='sk-ant-[A-Za-z0-9_-]{20,}|github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{30,}|sb_secret_[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}'
+          # knowledge/ and tests/ hold deliberately fake keys for the scanners' own tests;
+          # shipped files (public/, netlify/, scripts/, data/, docs/, config) are all scanned.
+          if grep -rIEn --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.netlify \
+               --exclude-dir=knowledge --exclude-dir=tests -e "$PATTERNS" . ; then
+            echo "::error::Secret-shaped value found (see above)"; exit 1
+          fi
+          # Also fail on the legacy service_role claim anywhere in shipped files.
+          if grep -rIn --exclude-dir=node_modules -e '"role"[[:space:]]*:[[:space:]]*"service_role"' public netlify; then
+            echo "::error::service_role token found"; exit 1
+          fi
+          echo "Secret scan clean"
+      - name: End-to-end tests
+        run: |
+          if [ -f tests/e2e/run.mjs ]; then npm run test:e2e; else echo "No e2e runner yet"; fi
