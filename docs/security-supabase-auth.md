@@ -55,7 +55,7 @@ Assets: the super_admin's session (it can Approve commits to production, D2), th
 
 **R6. Keep tokens short-lived and revocable.** Set JWT expiry to 900 s (default 3600; Supabase advises against going below 5 minutes, [Sessions](https://supabase.com/docs/guides/auth/sessions) [`guides/auth/sessions.mdx`]). Refresh tokens never expire on their own, and session time-box and inactivity limits are **Pro plan only** (same page). So add the session check in SQL §3.2, which makes a signed-out token read no profile (403 at once). Also offer "Sign out everywhere" (`signOut({ scope: "global" })`; option name **unverified**).
 
-**R7. Fail closed, with no bypass.** Missing or malformed `SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY` → 503 `auth_unavailable` before any fetch. Validate the URL as `^https://[a-z0-9]{20}\.supabase\.co$`; the format is **unverified** for custom domains.
+**R7. Fail closed, with no bypass.** Missing or malformed `SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY` (including a key that does not start `sb_publishable_`) → 503 `auth_unavailable` from every console route and `/api/me`, before any fetch, and 503 `config_missing` from `GET /api/config`. Validate the URL as `^https://[a-z0-9]{20}\.supabase\.co$`; the format is **unverified** for custom domains.
 
 | Condition | Answer |
 |---|---|
@@ -271,21 +271,21 @@ Use a locally generated ES256 key and a fake JWKS; mock the REST profile read; n
 | S9 | Admin token, then the profile mock flips to `user` before the next request | 2nd request 403 |
 | S10 | Role `user` + body `{"role":"super_admin"}` and header `X-Role: super_admin` | 403 |
 | S11 | Role `user` + token `user_metadata.role`/`app_metadata.role` = `"super_admin"` | 403 |
-| S12 | `SUPABASE_URL` unset or malformed; `SUPABASE_PUBLISHABLE_KEY` unset | 503 `auth_unavailable`, before any fetch |
+| S12 | `SUPABASE_URL` unset or malformed; `SUPABASE_PUBLISHABLE_KEY` unset or not starting `sb_publishable_` | console routes and `/api/me`: 503 `auth_unavailable`, before any fetch; `GET /api/config`: 503 `config_missing` |
 | S13 | JWKS fetch times out; profile read times out, returns 500 or 42501 | 503 `auth_unavailable` |
 | S14 | Roles `"Admin"`, `" admin"`, `""`, `null`, `"owner"` | 403 `forbidden_role` |
 | S15 | Console role with `aal: "aal1"` | 403 `mfa_required` |
 | S16 | POST with a valid admin token but `Sec-Fetch-Site: cross-site` / foreign `Origin` / `text/plain` body | 403 |
-| S17 | SQL: Ivo's `03-profiles-rls.mjs` (23 cases) green locally, and the same four checks run once on the real project: own-role update → error, insert → error, anon select → error, sign-up with `role` in metadata → `user` | pass |
-| S18 | `GET /api/me` with a `user` token → 200 `{id,email,role:"user"}`, `Cache-Control: no-store`; `GET /api/config` → exactly two keys, no `sb_secret_` | pass |
+| S17 | SQL: `knowledge/supabase-auth-engineer/examples/03-profiles-rls.mjs` (23 cases; supabase-auth-engineer Mira's example, built by Ivo) green locally, and the same four checks run once on the real project: own-role update → error, insert → error, anon select → error, sign-up with `role` in metadata → `user` | pass |
+| S18 | `GET /api/me` with a `user` token → 200 `{id,email,role:"user"}`, `Cache-Control: no-store`; `GET /api/config` → exactly two keys, no `sb_secret_`, `Cache-Control: no-store` | pass |
 | S19 | `POST /api/login` and `/api/logout` | 404 |
 | S20 | pathPolicy rejects proposals touching `public/vendor/x.js`, `public/js/auth.js`, `public/sw.js`, and content containing `sb_secret_…` or a JWT-shaped `eyJ….eyJ…` string | rejected |
 | S21 | Built `public/**` contains no `sb_secret_` and no JWT-shaped strings; console routes and the Supabase origin are absent from SW caches | pass |
 
 ## 6. Decisions (security-expert, 2026-12-14; the lead may overrule, in writing)
 
-**D-a. Console hard-deny additions: yes.**
-- Add `public/vendor/**`, `public/js/auth.js`, `public/sw.js`, plus every page and script that hosts the sign-in, reset or console UI (Inés to name them; proposed `public/console.html`, `public/js/console*.js`).
+**D-a. Console hard-deny additions: yes (security-expert). Status: proposed, awaiting project lead; CLAUDE.md is the source of truth until then.**
+- Proposed paths, exactly: `public/vendor/**`, `public/js/auth.js`, `public/sw.js`, `public/console/**` (console pages and their scripts), `public/auth/**` (sign-in, callback and reset pages). These join `.env*`, `public/_headers` and `public/_redirects`, already in the `proposal-guardrails` skill.
 - Reasons: agent-written code there could read passwords as they are typed, or tokens. A malicious service worker sees every `Authorization` header and survives a Netlify rollback until it is replaced.
 - This narrows a CLAUDE.md rule, so the lead confirms it, and Ivo updates `proposal-guardrails`.
 - This is necessary but not sufficient: any allow-listed `public/js/*.js` still runs on the same origin (P1).
@@ -311,13 +311,13 @@ Use a locally generated ES256 key and a fake JWKS; mock the REST profile read; n
 
 ## 7. Review of ADR 0010
 
-**Verdict: acceptable with these changes.**
+**Verdict: acceptable with these changes.** All six were applied to ADR 0010 on 2026-12-14 (software-architect); D-a stays proposed until the lead confirms it.
 
 1. **Claims:** add `role === "authenticated"` and `is_anonymous !== true` to step 2 (as Ivo's `claims.mjs` does).
 2. **Errors:** map a JWKS fetch failure to 503 `auth_unavailable`, not 401.
 3. **MFA:** add the `aal2` check and the 403 `mfa_required` code (D-c).
 4. **Storage:** say `storage: sessionStorage`, `storageKey: "sb-console"` for the console client (R14).
-5. **Hard-deny:** add `public/js/auth.js`, `public/sw.js` and the console pages to the hard-deny list next to `public/vendor/**` (D-a).
+5. **Hard-deny:** add `public/js/auth.js`, `public/sw.js`, `public/console/**` and `public/auth/**` next to `public/vendor/**` (D-a; proposed, awaiting project lead).
 6. **CSP:** add `form-action 'self'` and an exact `connect-src` origin (R12).
 
 Choosing `jose` in functions and not importing supabase-js there is the right call; it removes the silent HS256 fallback. Pre-deploy conditions P1–P8 are in `docs/04-agent-console-and-security.md` §4.7. P1 blocks deploy unless the lead accepts the residual risk in writing.

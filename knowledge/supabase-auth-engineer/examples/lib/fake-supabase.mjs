@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
 
 export async function startFakeSupabase() {
-  const state = { keys: [], hits: 0, profiles: new Map(), restMode: "ok", lastRest: null };
+  const state = { keys: [], hits: 0, profiles: new Map(), restMode: "ok", jwksMode: "ok", lastRest: null };
   const PUBLISHABLE_KEY = "sb_publishable_FAKE_for_tests_only";
   async function addKey(kid) {
     const { publicKey, privateKey } = await generateKeyPair("ES256", { extractable: true });
@@ -17,6 +17,7 @@ export async function startFakeSupabase() {
   const server = createServer((req, res) => {
     if (req.url === "/auth/v1/.well-known/jwks.json") {
       state.hits++;
+      if (state.jwksMode === "500") { res.statusCode = 500; return res.end("{}"); }   // verification infrastructure down
       res.setHeader("content-type", "application/json");
       res.end(JSON.stringify({ keys: state.keys.map((k) => k.jwk) }));
     } else if (req.url.startsWith("/rest/v1/profiles")) {

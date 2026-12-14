@@ -162,7 +162,7 @@ Names only: values are set in the Netlify UI (mark the secret ones as secret) an
 
 **Removed by ADR 0009:** `CONSOLE_PASSWORD_HASH` and `SESSION_SECRET`. Delete them from the Netlify UI once Supabase Auth is live. **Never set:** a Supabase secret key (`sb_secret_…`) or the legacy `service_role` key. Both bypass RLS (`/docs/guides/getting-started/api-keys`). CI and the proposal secret scan should treat `sb_secret_` as a secret pattern.
 
-**How the browser gets the two public values:** `GET /api/config` returns `{supabaseUrl, publishableKey}` read from the env vars. We chose this over a build-time `public/config.js` for three reasons. Build scripts stay free of `process.env` reads (ADR 0003, security review §4). There is one source of truth at run time. And no generated file in `public/**` could be overwritten by a console proposal. The cost is one cached request (`max-age=300`) before the auth client starts. Auth needs the network anyway.
+**How the browser gets the two public values:** `GET /api/config` returns `{supabaseUrl, publishableKey}` read from the env vars. We chose this over a build-time `public/config.js` for three reasons. Build scripts stay free of `process.env` reads (ADR 0003, security review §4). There is one source of truth at run time. And no generated file in `public/**` could be overwritten by a console proposal. The cost is one uncached request (`Cache-Control: no-store`, never cached by the service worker) before the auth client starts. Auth needs the network anyway.
 
 (If the assignment's phrase "ingredient variables" meant something else, flag it. This brief reads it as environment variables.)
 
@@ -203,7 +203,7 @@ Every **user** and **console** response sets `Cache-Control: no-store`.
 | `/api/restaurants/:slug` | GET | — | `restaurants.mts` | restaurant + dishes, each with `idMeal`, match label |
 | `/api/meal/:id` | GET | — | `meal.mts` | calls `lookup.php?i=`, returns a **normalised** recipe `{id, name, area, category, image, youtube, source, ingredients:[{name, measure}], steps:[...], completeness, attribution}` |
 | `/api/search?q=` | GET | — | `search.mts` | `search.php?s=`, summaries only `{meals:[{id,name,image}]}` |
-| `/api/config` | GET | — | `config.mts` | `{supabaseUrl, publishableKey}` from env; `Cache-Control: public, max-age=300`; 503 `config_missing` if either env var is unset (ADR 0010) |
+| `/api/config` | GET | — | `config.mts` | `{supabaseUrl, publishableKey}` from env; `Cache-Control: no-store`; 503 `config_missing` if either env var is unset or the key does not start `sb_publishable_` (ADR 0010) |
 | `/api/me` | GET | user | `me.mts` | `{id, email, role}`. `id` and `email` come from the verified token claims, `role` from `profiles` (ADR 0010) |
 | `/api/agents` | GET | console | `agents.mts` | agent list from `agents.json` |
 | `/api/agents/:slug/chat` | POST | console | `agent-chat.mts` | SSE stream |
@@ -216,16 +216,18 @@ Every **user** and **console** response sets `Cache-Control: no-store`.
 
 **Removed (ADR 0009):** `POST /api/login` and `POST /api/logout`. Sign-in and sign-out happen in the browser through supabase-js against Supabase Auth.
 
-**Auth error codes** (from `requireRole`, ADR 0010; every console route and `/api/me` can return them):
+**Auth error codes** (from `requireRole`, ADR 0010; every console route and `/api/me` can return them, except `mfa_required`, which only the console routes return, and `config_missing`, which only `/api/config` returns):
 
 | Status | `code` | When | User-facing `error` (Wren to finalise) |
 |---|---|---|---|
 | 401 | `auth_required` | no `Authorization` header, or it is not `Bearer <token>` | "Please sign in." |
-| 401 | `auth_invalid` | the token fails `jwtVerify` (bad signature, algorithm not ES256/RS256, expired, wrong `iss`/`aud`) | "Your session has ended. Please sign in again." |
+| 401 | `auth_invalid` | the token fails `jwtVerify` (bad signature, algorithm not ES256/RS256, expired, wrong `iss`/`aud`), or claim `role` is not `authenticated`, or `is_anonymous` is true | "Your session has ended. Please sign in again." |
 | 403 | `no_profile` | the token is valid but there is no `profiles` row | "Your account isn't set up yet. Ask the project lead." |
 | 403 | `profile_mismatch` | the returned row's `id` is not the token's `sub` (RLS misconfigured) | same as `forbidden_role` |
 | 403 | `forbidden_role` | the role is not in `CONSOLE_ROLES` | "You don't have access to the Agent Console." |
-| 503 | `auth_unavailable` | Supabase errored or timed out (5 s) | "Sign-in service is unavailable. Try again in a minute." |
+| 403 | `mfa_required` | console role, but the token's `aal` is not `aal2` (mandatory TOTP, `docs/security-supabase-auth.md` D-c, R13) | "Confirm your sign-in with your authenticator app." |
+| 503 | `auth_unavailable` | `SUPABASE_URL` or `SUPABASE_PUBLISHABLE_KEY` missing or malformed (checked before any fetch); JWKS unreachable; profile read errored or timed out (5 s) | "Sign-in service is unavailable. Try again in a minute." |
+| 503 | `config_missing` | `/api/config` only: either env var missing, or the key does not start `sb_publishable_` | "Sign-in isn't set up yet. Try again later." |
 
 The browser's `authFetch()` (in `js/auth.js`) adds the header from `supabase.auth.getSession()`. getSession refreshes an expired access token itself (auth-js 2.120.0 `GoTrueClient.d.ts`). On a 401 `auth_invalid`, authFetch calls `refreshSession()` once and retries. If the retry also fails, it sends the user to `/auth/login.html`. The chat client keeps using `fetch` POST with a `ReadableStream` reader, because EventSource cannot send headers.
 
@@ -233,7 +235,7 @@ Set response caching so the CDN absorbs traffic and TheMealDB is hit rarely, e.g
 
 **Rate limits for the new routes** (`config.rateLimit`, per IP): `/api/config` 60 / 60 s and `/api/me` 30 / 60 s. The console routes keep the limits in `docs/04` §4.7.
 
-**Service worker:** `/api/me` and `/auth/*.html` are never cached (`/api/me` is per-user, and the auth pages carry one-time codes in their URLs). `/api/config` may be cached like the other public GETs. Requests to `*.supabase.co` are cross-origin and are not on the cache allow-list, so the deny-by-default rule in `docs/02` §2.3 leaves them alone. mobile-pwa-expert adds these rows to doc 02.
+**Service worker:** `/api/me` and `/auth/*.html` are never cached (`/api/me` is per-user, and the auth pages carry one-time codes in their URLs). `/api/config` is never cached either (it is `no-store`, matching the `service-worker-offline` skill and test S21), so a key rotation reaches every client at once. Requests to `*.supabase.co` are cross-origin and are not on the cache allow-list, so the deny-by-default rule in `docs/02` §2.3 leaves them alone. mobile-pwa-expert adds these rows to doc 02.
 
 ## 3.6 Redeploy flow
 
@@ -243,7 +245,7 @@ Netlify continuous deployment rebuilds on every push to the production branch, s
 
 ## 3.7 Sign-in flows and the role check (ADR 0009, 0010)
 
-**Browser client** (`public/js/auth.js`, the only module that touches supabase-js): it loads `/vendor/supabase.js` (global `supabase`), fetches `/api/config` and calls `supabase.createClient(url, publishableKey, { auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })`. supabase-js defaults to `implicit`, so `pkce` must be set (auth-js 2.120.0). The session is stored in `localStorage`, which is supabase-js's default in the browser.
+**Browser client** (`public/js/auth.js`, the only module that touches supabase-js): it loads `/vendor/supabase.js` (global `supabase`), fetches `/api/config` and calls `supabase.createClient(url, publishableKey, { auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })`. supabase-js defaults to `implicit`, so `pkce` must be set (auth-js 2.120.0). It also sets `storage: window.sessionStorage` and `storageKey: "sb-console"`, not supabase-js's default `localStorage`, so a refresh token does not outlive the tab (`docs/security-supabase-auth.md` R14).
 
 | Flow | Browser call | Returns to |
 |---|---|---|
@@ -259,11 +261,14 @@ The callback and reset pages accept **no `next`/return-URL parameter**, so they 
 
 ```
 Authorization: Bearer <jwt>
+  └─ env check ───────────────── (before any fetch) SUPABASE_URL / publishable key missing or malformed → 503 auth_unavailable
   └─ shape check ─────────────── fail → 401 auth_required
-  └─ jose jwtVerify(jwt, JWKS) ── ES256/RS256 only; iss, aud, exp, sub checked; JWKS cached ≤ 10 min; fail → 401 auth_invalid
+  └─ jose jwtVerify(jwt, JWKS) ── ES256/RS256 only; iss, aud, exp, sub, role=authenticated, is_anonymous≠true; JWKS cached ≤ 10 min
+        fail → 401 auth_invalid;  JWKS unreachable → 503 auth_unavailable
   └─ fetch /rest/v1/profiles?select=id,role&id=eq.<sub>   apikey: publishable key + the user's Bearer token → RLS returns only the caller's row
         no row → 403 no_profile;  id ≠ sub → 403 profile_mismatch;  error/timeout (5 s) → 503 auth_unavailable (fail closed)
   └─ role ∈ allowed? ─────────── no → 403 forbidden_role
+  └─ console role: aal = aal2? ── no → 403 mfa_required
   └─ { userId, email, role }
 ```
 

@@ -3,6 +3,7 @@
 // returns only the caller's own row (what RLS does for real; proven in example 03).
 import assert from "node:assert/strict";
 import { startFakeSupabase } from "./lib/fake-supabase.mjs";
+import { createRemoteJWKSet } from "jose";
 import { createVerifier } from "./lib/verify-token.mjs";
 import { requireRole, decideRole, CONSOLE_ROLES } from "./lib/role-gate.mjs";
 import { createProfileFetcher } from "./lib/profile-fetch.mjs";
@@ -27,7 +28,7 @@ async function check(name, auth, want, { allowed = CONSOLE_ROLES, d = deps } = {
   n++; if (!good) failed++;
   return r;
 }
-const bearer = async (o, k) => "Bearer " + (await sb.mint(o, k));
+const bearer = async (o, k) => "Bearer " + (await sb.mint({ aal: "aal2", ...o }, k));   // console roles need aal2; tests below lower it on purpose
 
 await check("no Authorization header", null, "401 auth_required");
 await check("Basic scheme", "Basic dXNlcjpwYXNz", "401 auth_required");
@@ -45,6 +46,20 @@ db.set(SUB, { id: SUB, role: "super_admin" });
 await check("expired token for a super_admin", await bearer({ iat: Math.floor(Date.now() / 1000) - 7300, exp: Math.floor(Date.now() / 1000) - 3700 }), "401 auth_invalid");
 await check("token for another project", await bearer({ iss: "https://other.supabase.co/auth/v1" }), "401 auth_invalid");
 
+// MFA step-up (security-supabase-auth R13, D-c): console roles need aal2, checked after the role.
+await check("admin with aal1 (no TOTP yet)", await bearer({ aal: "aal1" }), "403 mfa_required");
+db.set(SUB, { id: SUB, role: "super_admin" });
+await check("super_admin with aal1", await bearer({ aal: "aal1" }), "403 mfa_required");
+await check("super_admin, aal claim missing", await bearer({ aal: undefined }), "403 mfa_required");
+await check("super_admin with aal2", await bearer({ aal: "aal2" }), "200");
+db.set(SUB, { id: SUB, role: "admin" });
+await check("admin with aal2", await bearer({ aal: "aal2" }), "200");
+db.set(SUB, { id: SUB, role: "user" });
+await check("plain user with aal1: the role check comes first", await bearer({ aal: "aal1" }), "403 forbidden_role");
+db.delete(SUB);
+await check("no profile with aal1: no_profile comes first", await bearer({ aal: "aal1" }), "403 no_profile");
+db.set(SUB, { id: SUB, role: "user" });
+
 // The role is NOT taken from the token: a user who edits their own user_metadata gains nothing.
 db.set(SUB, { id: SUB, role: "user" });
 await check("user_metadata.role = super_admin, profile says user", await bearer({ user_metadata: { role: "super_admin" } }), "403 forbidden_role");
@@ -54,7 +69,7 @@ await check("top-level role claim = super_admin", await bearer({ role: "super_ad
 // What goes over the wire to Supabase REST: the publishable key and the user's own token.
 {
   db.set(SUB, { id: SUB, role: "super_admin" });
-  const token = await sb.mint();
+  const token = await sb.mint({ aal: "aal2" });
   await requireRole(req("Bearer " + token), CONSOLE_ROLES, deps);
   const w = sb.state.lastRest;
   assert.equal(w.apikey, sb.publishableKey);
@@ -72,6 +87,17 @@ for (const mode of ["500", "401"]) {
 sb.state.restMode = "ok";
 await check("Supabase REST unreachable", await bearer(), "503 auth_unavailable", { d: { ...deps, fetchProfile: createProfileFetcher({ supabaseUrl: "http://127.0.0.1:9", publishableKey: sb.publishableKey, timeoutMs: 300 }) } });
 try { createProfileFetcher({ supabaseUrl: sb.url, publishableKey: "sb_secret_FAKE" }); assert.fail("a secret key must be refused"); } catch (e) { assert.match(e.message, /publishable/); console.log("pass  the lookup refuses to be built with a secret key"); n++; }
+
+// Fail closed when token verification itself is unavailable (JWKS): 503, not 401, and never a pass.
+db.set(SUB, { id: SUB, role: "super_admin" });
+{
+  const good = await bearer();
+  sb.state.jwksMode = "500";
+  await check("JWKS endpoint answers HTTP 500 (cold cache)", good, "503 auth_unavailable", { d: { ...deps, verify: createVerifier({ supabaseUrl: sb.url }) } });
+  sb.state.jwksMode = "ok";
+  await check("JWKS endpoint unreachable", good, "503 auth_unavailable", { d: { ...deps, verify: createVerifier({ supabaseUrl: sb.url, keyResolver: createRemoteJWKSet(new URL("http://127.0.0.1:9/auth/v1/.well-known/jwks.json"), { timeoutDuration: 300 }) }) } });
+  await check("JWKS back up: same token verifies again", good, "200", { d: { ...deps, verify: createVerifier({ supabaseUrl: sb.url }) } });
+}
 
 // Fail closed when the database misbehaves.
 db.set(SUB, { id: SUB, role: "super_admin" });
@@ -98,7 +124,8 @@ await check("admin when only super_admin is allowed", await bearer(), "403 forbi
 // The lookup always carries the caller's own token and the verified sub, never anything from the body.
 assert.ok(seen.length > 0 && seen.every((s) => s.token.split(".").length === 3 && s.sub === SUB));
 // Pure function, no network: decideRole(claims, profile, allowed).
-assert.equal(decideRole({ sub: SUB }, { id: SUB, role: "super_admin" }, ["super_admin"]).ok, true);
+assert.equal(decideRole({ sub: SUB, aal: "aal2" }, { id: SUB, role: "super_admin" }, ["super_admin"]).ok, true);
+assert.equal(decideRole({ sub: SUB, aal: "aal1" }, { id: SUB, role: "super_admin" }).code, "mfa_required");
 assert.equal(decideRole({ sub: SUB }, { id: SUB, role: "user" }).ok, false);
 await sb.close();
 assert.equal(failed, 0, `${failed} of ${n} cases failed`);
