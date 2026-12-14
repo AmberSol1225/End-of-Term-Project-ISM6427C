@@ -42,9 +42,9 @@ export function checkOrigin(req: Request): Response | null {
   const site = process.env.URL ?? "";
   const origin = req.headers.get("origin");
   const fetchSite = req.headers.get("sec-fetch-site");
-  if (fetchSite && fetchSite !== "same-origin") return error(403, "bad_origin", "Request blocked.");
+  if (fetchSite && fetchSite !== "same-origin") return error(403, "bad_origin", "That request was blocked. Reload the page and try again.");
   if (origin && site && origin !== new URL(site).origin && origin !== new URL(req.url).origin) {
-    return error(403, "bad_origin", "Request blocked.");
+    return error(403, "bad_origin", "That request was blocked. Reload the page and try again.");
   }
   return null;
 }
